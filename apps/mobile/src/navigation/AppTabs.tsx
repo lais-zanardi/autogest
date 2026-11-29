@@ -100,7 +100,7 @@ export const AppTabs: React.FC = () => {
           name="Garage"
           component={GarageScreen}
           options={{
-            tabBarLabel: 'Garagem',
+            tabBarLabel: 'Veículo',
             tabBarIcon: ({ color, size }) => <Icon name="Car" color={color} size={size ?? 20} />,
           }}
         />

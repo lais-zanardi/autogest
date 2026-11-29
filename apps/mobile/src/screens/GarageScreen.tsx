@@ -3,11 +3,12 @@ import {
   View,
   Text,
   StyleSheet,
-  FlatList,
+  ScrollView,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { Vehicle } from '@autogest/shared-types';
 import { useAppStore } from '../store/useAppStore';
 import { VehicleService } from '../services/vehicleService';
@@ -16,12 +17,22 @@ import {
   ConfirmModal,
   UpdateOdometerModal,
   CoachMarkTarget,
+  VehicleHeaderSelector,
+  MaintenanceRuleModal,
+  TireAndFluidModal,
 } from '../components';
+import { Card, ListRow, SectionLabel } from '../components/ui';
+import { formatKm, formatNumber, formatCurrency } from '../utils/formatters';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
 
+/**
+ * Aba "Veículo" — hub do veículo selecionado (ficha, manutenção, fotos, FIPE e QR Code)
+ * com seletor de frota no topo e cadastro de novos veículos.
+ */
 export const GarageScreen: React.FC = () => {
-  const { vehicles, selectedVehicle } = useAppStore();
+  const { vehicles, selectedVehicle, bumpDataVersion } = useAppStore();
+  const navigation = useNavigation<any>();
 
   const [formModalVisible, setFormModalVisible] = useState(false);
   const [vehicleToEdit, setVehicleToEdit] = useState<Vehicle | null>(null);
@@ -30,10 +41,10 @@ export const GarageScreen: React.FC = () => {
   const [vehicleToDelete, setVehicleToDelete] = useState<Vehicle | null>(null);
 
   const [odometerModalVisible, setOdometerModalVisible] = useState(false);
-  const [vehicleToUpdateOdo, setVehicleToUpdateOdo] = useState<Vehicle | null>(null);
+  const [rulesModalVisible, setRulesModalVisible] = useState(false);
+  const [tireFluidModalVisible, setTireFluidModalVisible] = useState(false);
 
   useEffect(() => {
-    // Carrega a lista inicial de veículos se estiver vazia
     VehicleService.listVehicles();
   }, []);
 
@@ -64,35 +75,39 @@ export const GarageScreen: React.FC = () => {
     }
   };
 
-  const handleSelectActive = (vehicle: Vehicle) => {
-    VehicleService.selectVehicle(vehicle.id);
-  };
+  const activeVehicle = selectedVehicle || vehicles[0] || null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
-      <View style={styles.container}>
-        {/* Cabeçalho da Garagem */}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Cabeçalho: seletor de veículo + botão + Novo */}
         <View style={styles.header}>
-          <View>
-            <Text style={styles.eyebrow}>FROTA</Text>
-            <Text style={styles.title}>Minha Garagem</Text>
-            <Text style={styles.subtitle}>
-              {vehicles.length === 1
-                ? '1 veículo cadastrado'
-                : `${vehicles.length} veículos cadastrados`}
+          <View style={{ flex: 1, marginRight: spacing.sm }}>
+            <Text style={styles.eyebrow}>
+              {vehicles.length <= 1 ? 'MEU VEÍCULO' : `FROTA • ${vehicles.length} VEÍCULOS`}
             </Text>
+            <VehicleHeaderSelector compact onAddNewPress={handleOpenCreate} />
           </View>
 
           <CoachMarkTarget targetId="tour-target-vehicle-create">
-            <TouchableOpacity style={styles.addBtn} onPress={handleOpenCreate} activeOpacity={0.8}>
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={handleOpenCreate}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="Cadastrar novo veículo"
+            >
               <Text style={styles.addBtnText}>+ Novo</Text>
             </TouchableOpacity>
           </CoachMarkTarget>
         </View>
 
-        {/* Lista de Veículos ou Estado Vazio */}
-        {vehicles.length === 0 ? (
+        {!activeVehicle ? (
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
               <Icon name="Car" size={28} color={colors.lime} />
@@ -111,118 +126,155 @@ export const GarageScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         ) : (
-          <FlatList
-            data={vehicles}
-            keyExtractor={item => item.id}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => {
-              const isActive = selectedVehicle?.id === item.id;
-              return (
-                <View style={[styles.card, isActive && styles.cardActive]}>
-                  {/* Topo do Card: Placa e Badge Ativo */}
-                  <View style={styles.cardHeader}>
-                    <View style={styles.plateContainer}>
-                      <Text style={styles.plateText}>{item.plate}</Text>
-                    </View>
+          <>
+            {/* Ficha do Veículo Selecionado */}
+            <View style={[styles.card, styles.cardActive]}>
+              <View style={styles.cardHeader}>
+                <View style={styles.plateContainer}>
+                  <Text style={styles.plateText}>{activeVehicle.plate}</Text>
+                </View>
+                <View style={styles.activeBadge}>
+                  <View style={styles.activeDot} />
+                  <Text style={styles.activeBadgeText}>ATIVO</Text>
+                </View>
+              </View>
 
-                    {isActive ? (
-                      <View style={styles.activeBadge}>
-                        <View style={styles.activeDot} />
-                        <Text style={styles.activeBadgeText}>ATIVO</Text>
-                      </View>
-                    ) : (
-                      <TouchableOpacity
-                        style={styles.selectBtn}
-                        onPress={() => handleSelectActive(item)}
-                        activeOpacity={0.7}
-                      >
-                        <Text style={styles.selectBtnText}>Tornar Ativo</Text>
-                      </TouchableOpacity>
-                    )}
+              <View style={styles.cardBody}>
+                <Text style={styles.vehicleModel}>{activeVehicle.model}</Text>
+                {activeVehicle.name && activeVehicle.name !== activeVehicle.model && (
+                  <Text style={styles.vehicleNick}>"{activeVehicle.name}"</Text>
+                )}
+
+                <View style={styles.metadataGrid}>
+                  <View style={styles.metaItem}>
+                    <Text style={styles.metaLabel}>Ano</Text>
+                    <Text style={styles.metaValue}>{activeVehicle.year}</Text>
                   </View>
-
-                  {/* Informações Principais */}
-                  <View style={styles.cardBody}>
-                    <Text style={styles.vehicleModel}>{item.model}</Text>
-                    {item.name && item.name !== item.model && (
-                      <Text style={styles.vehicleNick}>"{item.name}"</Text>
-                    )}
-
-                    <View style={styles.metadataGrid}>
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaLabel}>Ano</Text>
-                        <Text style={styles.metaValue}>{item.year}</Text>
-                      </View>
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaLabel}>Tanque</Text>
-                        <Text style={styles.metaValue}>{item.tankCapacityL} L</Text>
-                      </View>
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaLabel}>Combustível</Text>
-                        <Text style={styles.metaValue}>{item.preferredFuel}</Text>
-                      </View>
-                      <View style={styles.metaItem}>
-                        <Text style={styles.metaLabel}>Odômetro</Text>
-                        <Text style={styles.metaValue}>
-                          {item.currentOdometer || item.initialOdometer || 0} km
-                        </Text>
-                      </View>
-                    </View>
+                  <View style={styles.metaItem}>
+                    <Text style={styles.metaLabel}>Tanque</Text>
+                    <Text style={styles.metaValue}>{formatNumber(activeVehicle.tankCapacityL)} L</Text>
                   </View>
-
-                  {/* Ações: Atualizar Hodômetro, Editar e Excluir */}
-                  <View style={styles.cardFooter}>
-                    <TouchableOpacity
-                      style={[styles.actionBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                      onPress={() => {
-                        setVehicleToUpdateOdo(item);
-                        setOdometerModalVisible(true);
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <Icon name="Gauge" size={12} color={colors.textSecondary} />
-                      <Text style={styles.actionBtnText}>Km</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.actionBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                      onPress={() => handleOpenEdit(item)}
-                      activeOpacity={0.7}
-                    >
-                      <Icon name="Edit2" size={12} color={colors.textSecondary} />
-                      <Text style={styles.actionBtnText}>Editar</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.deleteTextBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                      onPress={() => handleOpenDelete(item)}
-                      activeOpacity={0.7}
-                    >
-                      <Icon name="Trash2" size={12} color={colors.error} />
-                      <Text style={styles.deleteBtnText}>Excluir</Text>
-                    </TouchableOpacity>
+                  <View style={styles.metaItem}>
+                    <Text style={styles.metaLabel}>Combustível</Text>
+                    <Text style={styles.metaValue}>{activeVehicle.preferredFuel}</Text>
+                  </View>
+                  <View style={styles.metaItem}>
+                    <Text style={styles.metaLabel}>Odômetro</Text>
+                    <Text style={styles.metaValue}>
+                      {formatKm(activeVehicle.currentOdometer || activeVehicle.initialOdometer || 0)}
+                    </Text>
                   </View>
                 </View>
-              );
-            }}
-          />
+              </View>
+
+              <View style={styles.cardFooter}>
+                <TouchableOpacity
+                  style={styles.actionBtn}
+                  onPress={() => setOdometerModalVisible(true)}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="Gauge" size={12} color={colors.textSecondary} />
+                  <Text style={styles.actionBtnText}>Atualizar km</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.actionBtn}
+                  onPress={() => handleOpenEdit(activeVehicle)}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="Edit2" size={12} color={colors.textSecondary} />
+                  <Text style={styles.actionBtnText}>Editar</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.deleteTextBtn}
+                  onPress={() => handleOpenDelete(activeVehicle)}
+                  activeOpacity={0.7}
+                >
+                  <Icon name="Trash2" size={12} color={colors.error} />
+                  <Text style={styles.deleteBtnText}>Excluir</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Manutenção e Cuidados */}
+            <SectionLabel label="MANUTENÇÃO E CUIDADOS" />
+            <Card style={styles.groupCard}>
+              <ListRow
+                title="Agendamentos de manutenção"
+                subtitle="Lembretes e próximas revisões"
+                icon="Calendar"
+                onPress={() =>
+                  navigation.navigate('MaintenanceScheduleModal', { vehicleId: activeVehicle.id })
+                }
+                isFirst
+              />
+              <ListRow
+                title="Regras preventivas"
+                subtitle="Alertas por quilometragem ou prazo"
+                icon="Bell"
+                onPress={() => setRulesModalVisible(true)}
+              />
+              <ListRow
+                title="Pneus e fluidos"
+                subtitle="Calibragem, trocas e nível de fluidos"
+                icon="CircleDot"
+                onPress={() => setTireFluidModalVisible(true)}
+              />
+              <ListRow
+                title="Inspeção visual"
+                subtitle="Checklist de faróis, pneus e limpadores"
+                icon="CheckCircle"
+                onPress={() => navigation.navigate('VisualInspectionModal')}
+              />
+              <ListRow
+                title="Oficinas"
+                subtitle="Contatos, telefone e atendimentos"
+                icon="Wrench"
+                onPress={() => navigation.navigate('WorkshopsModal')}
+              />
+            </Card>
+
+            {/* Documentação e Valor */}
+            <SectionLabel label="DOCUMENTAÇÃO E VALOR" />
+            <Card style={styles.groupCard}>
+              <ListRow
+                title="Fotos do veículo"
+                subtitle="Galeria cronológica e foto de capa"
+                icon="Camera"
+                onPress={() => navigation.navigate('VehiclePhotosModal')}
+                isFirst
+              />
+              <ListRow
+                title="Valor de mercado (FIPE)"
+                subtitle={
+                  activeVehicle.fipeValue
+                    ? `Referência atual: ${formatCurrency(activeVehicle.fipeValue)}`
+                    : 'Consultar Tabela FIPE'
+                }
+                icon="Tag"
+                onPress={() => navigation.navigate('VehicleMarketValueModal')}
+              />
+              <ListRow
+                title="Compartilhar perfil (QR Code)"
+                subtitle="Link público e revogável do veículo"
+                icon="QrCode"
+                onPress={() => navigation.navigate('VehicleShareModal')}
+              />
+            </Card>
+          </>
         )}
 
-        {/* Modal de Atualização de Hodômetro (US06.1) */}
         <UpdateOdometerModal
           visible={odometerModalVisible}
-          vehicle={vehicleToUpdateOdo}
-          onClose={() => {
-            setOdometerModalVisible(false);
-            setVehicleToUpdateOdo(null);
-          }}
+          vehicle={activeVehicle}
+          onClose={() => setOdometerModalVisible(false)}
           onSuccess={() => {
             VehicleService.listVehicles();
+            bumpDataVersion();
           }}
         />
 
-        {/* Modal de Formulário (Criação / Edição) */}
         <VehicleFormModal
           visible={formModalVisible}
           vehicleToEdit={vehicleToEdit}
@@ -230,7 +282,20 @@ export const GarageScreen: React.FC = () => {
           onSuccess={() => setFormModalVisible(false)}
         />
 
-        {/* Modal de Confirmação de Exclusão (US04.6) */}
+        <MaintenanceRuleModal
+          visible={rulesModalVisible}
+          vehicle={activeVehicle}
+          onClose={() => setRulesModalVisible(false)}
+          onSuccess={() => bumpDataVersion()}
+        />
+
+        <TireAndFluidModal
+          visible={tireFluidModalVisible}
+          vehicle={activeVehicle}
+          onClose={() => setTireFluidModalVisible(false)}
+          onSuccess={() => bumpDataVersion()}
+        />
+
         <ConfirmModal
           visible={deleteModalVisible}
           title="Excluir Veículo?"
@@ -245,46 +310,30 @@ export const GarageScreen: React.FC = () => {
             setVehicleToDelete(null);
           }}
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-    padding: spacing.md,
-  },
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.background },
+  scrollContent: { padding: spacing.md, paddingBottom: 96 },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: spacing.lg,
-    paddingHorizontal: spacing.xs,
+    marginBottom: spacing.md,
   },
   eyebrow: {
-    ...typography.eyebrow,
+    ...typography.sectionLabel,
     color: colors.lime,
-    marginBottom: 2,
-  },
-  title: {
-    ...typography.h1,
-    color: colors.textPrimary,
-  },
-  subtitle: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
+    marginBottom: 4,
   },
   addBtn: {
     backgroundColor: colors.lime,
     paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     borderRadius: radius.md,
     justifyContent: 'center',
     alignItems: 'center',
@@ -293,9 +342,6 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: colors.black,
     fontWeight: '700',
-  },
-  listContent: {
-    paddingBottom: 80,
   },
   card: {
     backgroundColor: colors.card,
@@ -306,7 +352,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   cardActive: {
-    borderColor: 'rgba(198, 255, 77, 0.4)',
+    borderColor: 'rgba(198, 255, 77, 0.35)',
     backgroundColor: colors.surfaceRaised,
   },
   cardHeader: {
@@ -352,32 +398,9 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.5,
   },
-  selectBtn: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.full,
-  },
-  selectBtnText: {
-    ...typography.captionBold,
-    color: colors.textSecondary,
-    fontSize: 10,
-    letterSpacing: 0.5,
-  },
-  cardBody: {
-    marginVertical: spacing.xs,
-  },
-  vehicleModel: {
-    ...typography.h2,
-    color: colors.textPrimary,
-  },
-  vehicleNick: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
+  cardBody: { marginVertical: spacing.xs },
+  vehicleModel: { ...typography.h2, color: colors.textPrimary },
+  vehicleNick: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
   metadataGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -387,10 +410,7 @@ const styles = StyleSheet.create({
     borderTopColor: colors.borderSubtle,
     gap: spacing.sm,
   },
-  metaItem: {
-    flex: 1,
-    minWidth: '22%',
-  },
+  metaItem: { flex: 1, minWidth: '22%' },
   metaLabel: {
     ...typography.caption,
     color: colors.textMuted,
@@ -406,13 +426,16 @@ const styles = StyleSheet.create({
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: spacing.md,
+    gap: spacing.sm,
     marginTop: spacing.md,
     paddingTop: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors.borderSubtle,
   },
   actionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 10,
     borderRadius: radius.sm,
@@ -420,19 +443,17 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  actionBtnText: {
-    ...typography.captionBold,
-    color: colors.textSecondary,
-  },
+  actionBtnText: { ...typography.captionBold, color: colors.textSecondary },
   deleteTextBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: radius.sm,
   },
-  deleteBtnText: {
-    ...typography.captionBold,
-    color: colors.error,
-  },
+  deleteBtnText: { ...typography.captionBold, color: colors.error },
+  groupCard: { padding: 0, marginBottom: spacing.sm, overflow: 'hidden' },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -450,9 +471,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: spacing.lg,
-  },
-  emptyIconText: {
-    fontSize: 36,
   },
   emptyTitle: {
     ...typography.h2,
@@ -473,8 +491,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     borderRadius: radius.md,
   },
-  emptyActionBtnText: {
-    ...typography.bodyBold,
-    color: colors.black,
-  },
+  emptyActionBtnText: { ...typography.bodyBold, color: colors.black },
 });
