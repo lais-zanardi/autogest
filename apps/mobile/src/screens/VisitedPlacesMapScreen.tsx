@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   Linking,
   Alert,
+  Image,
 } from 'react-native';
 import { GroupedVisitedPlace } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
@@ -25,12 +26,25 @@ interface VisitedPlacesMapScreenProps {
   onClose: () => void;
 }
 
-const MAP_HEIGHT = 240;
+const MAP_HEIGHT = 270;
+const TILE_SIZE = 256;
+
+function latLonToWorldPx(lat: number, lon: number, zoom: number): { x: number; y: number } {
+  const scale = TILE_SIZE * Math.pow(2, zoom);
+  const x = ((lon + 180) / 360) * scale;
+  const clampedLat = Math.max(-85.0511, Math.min(85.0511, lat));
+  const latRad = (clampedLat * Math.PI) / 180;
+  const y =
+    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * scale;
+  return { x, y };
+}
 
 export const VisitedPlacesMapScreen: React.FC<VisitedPlacesMapScreenProps> = ({ onClose }) => {
   const [loading, setLoading] = useState<boolean>(true);
   const [locais, setLocais] = useState<GroupedVisitedPlace[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState<number>(13);
+  const [canvasWidth, setCanvasWidth] = useState<number>(360);
 
   useEffect(() => {
     let active = true;
@@ -55,26 +69,55 @@ export const VisitedPlacesMapScreen: React.FC<VisitedPlacesMapScreenProps> = ({ 
     [locais, selectedId],
   );
 
-  // Projeção relativa proporcional dos marcadores no quadro do mapa
-  const projectedMarkers = useMemo(() => {
-    if (locais.length === 0) return [];
+  // Centraliza o mapa no local selecionado (ou centro de São José dos Campos)
+  const mapCenter = useMemo(() => {
+    if (selectedPlace) {
+      return { lat: selectedPlace.latitude, lon: selectedPlace.longitude };
+    }
+    if (locais.length === 0) return { lat: -23.1896, lon: -45.8841 };
     const lats = locais.map(l => l.latitude);
     const lons = locais.map(l => l.longitude);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLon = Math.min(...lons);
-    const maxLon = Math.max(...lons);
-    const latSpan = maxLat - minLat || 0.01;
-    const lonSpan = maxLon - minLon || 0.01;
+    return {
+      lat: (Math.min(...lats) + Math.max(...lats)) / 2,
+      lon: (Math.min(...lons) + Math.max(...lons)) / 2,
+    };
+  }, [locais, selectedPlace]);
 
-    return locais.map(local => {
-      const xPct =
-        locais.length === 1 ? 50 : 12 + ((local.longitude - minLon) / lonSpan) * 76;
-      const yPct =
-        locais.length === 1 ? 50 : 88 - ((local.latitude - minLat) / latSpan) * 76;
-      return { local, xPct, yPct };
+  // Calcula os tiles CartoDB Dark Matter e a projeção Web Mercator exata dos marcadores
+  const mapProjection = useMemo(() => {
+    const centerWorld = latLonToWorldPx(mapCenter.lat, mapCenter.lon, zoom);
+    const originX = centerWorld.x - canvasWidth / 2;
+    const originY = centerWorld.y - MAP_HEIGHT / 2;
+
+    const maxTileIdx = Math.pow(2, zoom) - 1;
+    const minTileX = Math.max(0, Math.floor(originX / TILE_SIZE));
+    const maxTileX = Math.min(maxTileIdx, Math.floor((originX + canvasWidth) / TILE_SIZE));
+    const minTileY = Math.max(0, Math.floor(originY / TILE_SIZE));
+    const maxTileY = Math.min(maxTileIdx, Math.floor((originY + MAP_HEIGHT) / TILE_SIZE));
+
+    const tiles: { key: string; baseUri: string; refUri: string; left: number; top: number }[] = [];
+    for (let tx = minTileX; tx <= maxTileX; tx++) {
+      for (let ty = minTileY; ty <= maxTileY; ty++) {
+        tiles.push({
+          key: `${zoom}_${tx}_${ty}`,
+          baseUri: `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${zoom}/${ty}/${tx}`,
+          refUri: `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/${zoom}/${ty}/${tx}`,
+          left: tx * TILE_SIZE - originX,
+          top: ty * TILE_SIZE - originY,
+        });
+      }
+    }
+
+    const markers = locais.map(local => {
+      const pt = latLonToWorldPx(local.latitude, local.longitude, zoom);
+      const x = pt.x - originX;
+      const y = pt.y - originY;
+      const visible = x >= -24 && x <= canvasWidth + 24 && y >= -24 && y <= MAP_HEIGHT + 24;
+      return { local, x, y, visible };
     });
-  }, [locais]);
+
+    return { tiles, markers };
+  }, [locais, mapCenter, zoom, canvasWidth]);
 
   const handleAbrirNoMapa = async (place: GroupedVisitedPlace) => {
     const url = montarUrlMapaRota(place.latitude, place.longitude, place.nome);
@@ -125,35 +168,104 @@ export const VisitedPlacesMapScreen: React.FC<VisitedPlacesMapScreenProps> = ({ 
           </View>
         ) : (
           <>
-            {/* Área de mapa com marcadores tocáveis */}
-            <View style={styles.mapCanvas}>
-              <View style={styles.gridLineH1} />
-              <View style={styles.gridLineH2} />
-              <View style={styles.gridLineV1} />
-              <View style={styles.gridLineV2} />
+            {/* Mapa cartográfico escuro (CartoDB Dark Matter) com projeção Mercator exata */}
+            <View
+              style={styles.mapCanvas}
+              onLayout={e => {
+                const w = e.nativeEvent.layout.width;
+                if (w > 0 && Math.abs(w - canvasWidth) > 1) {
+                  setCanvasWidth(w);
+                }
+              }}
+            >
+              {/* Tiles reais do mapa geográfico (Esri World Dark Gray Base + Reference) */}
+              {mapProjection.tiles.map(tile => (
+                <React.Fragment key={tile.key}>
+                  <Image
+                    source={{ uri: tile.baseUri }}
+                    style={{
+                      position: 'absolute',
+                      left: tile.left,
+                      top: tile.top,
+                      width: TILE_SIZE,
+                      height: TILE_SIZE,
+                    }}
+                    resizeMode="cover"
+                  />
+                  <Image
+                    source={{ uri: tile.refUri }}
+                    style={{
+                      position: 'absolute',
+                      left: tile.left,
+                      top: tile.top,
+                      width: TILE_SIZE,
+                      height: TILE_SIZE,
+                    }}
+                    resizeMode="cover"
+                  />
+                </React.Fragment>
+              ))}
 
-              {projectedMarkers.map(({ local, xPct, yPct }) => {
-                const cfg = LEGENDA_MAPA_LOCAIS[local.tipo];
-                const isSelected = selectedPlace?.id === local.id;
-                return (
+              {/* Badges superiores de contexto */}
+              <View style={styles.mapHeaderRow}>
+                <View style={styles.mapLocationBadge}>
+                  <Icon name="MapPin" size={12} color={colors.lime} />
+                  <Text style={styles.mapLocationBadgeText} numberOfLines={1}>
+                    {selectedPlace?.nome || 'Mapa Geográfico'}
+                  </Text>
+                </View>
+                <View style={styles.zoomControls}>
                   <TouchableOpacity
-                    key={local.id}
-                    style={[
-                      styles.marker,
-                      {
-                        left: `${xPct}%`,
-                        top: `${yPct}%`,
-                        backgroundColor: cfg.cor,
-                        borderColor: isSelected ? colors.textPrimary : colors.background,
-                      },
-                    ]}
-                    onPress={() => setSelectedId(local.id)}
-                    accessibilityLabel={`${cfg.rotulo}: ${local.nome}`}
+                    style={styles.zoomBtn}
+                    onPress={() => setZoom(z => Math.min(16, z + 1))}
+                    accessibilityLabel="Aproximar mapa"
                   >
-                    <Icon name={cfg.icone} size={14} color={colors.background} />
+                    <Text style={styles.zoomBtnText}>+</Text>
                   </TouchableOpacity>
-                );
-              })}
+                  <TouchableOpacity
+                    style={styles.zoomBtn}
+                    onPress={() => setZoom(z => Math.max(10, z - 1))}
+                    accessibilityLabel="Afastar mapa"
+                  >
+                    <Text style={styles.zoomBtnText}>−</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {mapProjection.markers
+                .filter(m => m.visible)
+                .map(({ local, x, y }) => {
+                  const cfg = LEGENDA_MAPA_LOCAIS[local.tipo];
+                  const isSelected = selectedPlace?.id === local.id;
+                  return (
+                    <TouchableOpacity
+                      key={local.id}
+                      style={[
+                        styles.marker,
+                        {
+                          left: x,
+                          top: y,
+                          backgroundColor: cfg.cor,
+                          borderColor: isSelected ? colors.textPrimary : colors.background,
+                          zIndex: isSelected ? 20 : 10,
+                          transform: [{ scale: isSelected ? 1.2 : 1 }],
+                        },
+                      ]}
+                      onPress={() => setSelectedId(local.id)}
+                      accessibilityLabel={`${cfg.rotulo}: ${local.nome}`}
+                    >
+                      <Icon name={cfg.icone} size={14} color={colors.background} />
+                    </TouchableOpacity>
+                  );
+                })}
+            </View>
+
+            {/* Dica explicativa do mapa */}
+            <View style={styles.mapTipCard}>
+              <Icon name="Navigation" size={13} color={colors.textSecondary} />
+              <Text style={styles.mapTipText}>
+                Toque nos marcadores para detalhes ou use o botão abaixo para abrir a rota em tempo real no Google Maps ou Waze.
+              </Text>
             </View>
 
             {/* Cartão do marcador selecionado: nome, número de visitas e última data */}
@@ -199,7 +311,7 @@ export const VisitedPlacesMapScreen: React.FC<VisitedPlacesMapScreenProps> = ({ 
                   activeOpacity={0.8}
                 >
                   <Icon name="Navigation" size={15} color={colors.background} />
-                  <Text style={styles.routeBtnText}>Abrir no mapa</Text>
+                  <Text style={styles.routeBtnText}>Abrir rota no Google Maps / Waze</Text>
                 </TouchableOpacity>
               </View>
             ) : null}
@@ -298,12 +410,95 @@ const styles = StyleSheet.create({
   emptyDescription: { ...typography.caption, color: colors.textSecondary, textAlign: 'center' },
   mapCanvas: {
     height: MAP_HEIGHT,
-    backgroundColor: colors.surface,
+    backgroundColor: '#121517',
     borderRadius: radius.card,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
     position: 'relative',
+  },
+  mapTileBackground: {
+    ...StyleSheet.absoluteFillObject,
+    opacity: 0.38,
+  },
+  mapDarkOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(18, 21, 23, 0.45)',
+  },
+  roadMain: {
+    position: 'absolute',
+    left: '-20%',
+    right: '-20%',
+    top: '48%',
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    transform: [{ rotate: '-8deg' }],
+  },
+  mapHeaderRow: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    right: spacing.sm,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    zIndex: 10,
+  },
+  mapLocationBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: 'rgba(18, 21, 23, 0.9)',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    maxWidth: '72%',
+  },
+  mapLocationBadgeText: {
+    ...typography.captionBold,
+    fontSize: 11,
+    color: colors.textPrimary,
+    flexShrink: 1,
+  },
+  zoomControls: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  zoomBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: 'rgba(18, 21, 23, 0.9)',
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zoomBtnText: {
+    ...typography.bodyBold,
+    fontSize: 15,
+    lineHeight: 18,
+    color: colors.lime,
+    includeFontPadding: false,
+  },
+  mapTipCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: colors.borderSubtle,
+  },
+  mapTipText: {
+    ...typography.caption,
+    fontSize: 11,
+    color: colors.textSecondary,
+    flex: 1,
   },
   gridLineH1: {
     position: 'absolute',
