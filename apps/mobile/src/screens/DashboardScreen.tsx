@@ -34,7 +34,7 @@ import {
   BudgetModal,
 } from '../components';
 import { Card, SectionLabel } from '../components/ui';
-import { ProfileAvatarButton } from '../components/ProfileAvatarButton';
+import { SettingsHeaderButton } from '../components/SettingsHeaderButton';
 import { EfficiencyGoalCard } from '../components/EfficiencyGoalCard';
 import { formatCurrency, formatKml, formatKm, formatNumber } from '../utils/formatters';
 import { colors, spacing, radius, typography } from '../theme';
@@ -144,11 +144,11 @@ export const DashboardScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        {/* Cabeçalho: seletor do veículo ativo + avatar (Perfil e Ajustes) */}
+        {/* Cabeçalho: seletor do veículo ativo + Ajustes */}
         <View style={styles.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
-            <ProfileAvatarButton />
+            <SettingsHeaderButton />
           </View>
         </View>
 

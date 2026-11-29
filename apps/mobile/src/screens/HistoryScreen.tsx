@@ -21,6 +21,7 @@ import {
   MaintenanceFormModal,
 } from '../components';
 import { Icon, IconName } from '../components/Icon';
+import { SettingsHeaderButton } from '../components/SettingsHeaderButton';
 import {
   buildHistoryTimeline,
   HistoryFilterType,
@@ -128,7 +129,12 @@ export const HistoryScreen: React.FC = () => {
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
       <View style={styles.container}>
         <View style={styles.header}>
-          <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
+          <View style={styles.headerTopRow}>
+            <View style={{ flex: 1, marginRight: spacing.sm }}>
+              <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
+            </View>
+            <SettingsHeaderButton />
+          </View>
           <View style={styles.headerTitleRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.eyebrow}>REGISTROS</Text>
@@ -334,6 +340,11 @@ const styles = StyleSheet.create({
   safeArea: { flex: 1, backgroundColor: colors.background },
   container: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.md },
   header: { paddingTop: spacing.md, marginBottom: spacing.sm, gap: spacing.sm },
+  headerTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   headerTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',

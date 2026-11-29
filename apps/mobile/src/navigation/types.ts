@@ -1,12 +1,15 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
 import type { Refuel } from '@autogest/shared-types';
 
+export type AnalysisTabKey = 'financeiro' | 'consumo' | 'simuladores';
+export type GarageTabKey = 'visao_geral' | 'manutencao';
+
 export type MainTabParamList = {
   Dashboard: undefined;
   History: undefined;
   NewRefuelAction: undefined;
-  Reports: undefined;
-  Garage: undefined;
+  Reports: { initialTab?: AnalysisTabKey } | undefined;
+  Garage: { initialTab?: GarageTabKey } | undefined;
 };
 
 export type RootStackParamList = {
