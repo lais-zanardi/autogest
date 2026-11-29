@@ -135,7 +135,13 @@ const PriceHistoryModalScreen: React.FC = () => {
 
 const WorkshopsModalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
-  return <WorkshopsScreen onClose={() => navigation.goBack()} />;
+  const route = useRoute<RouteProp<RootStackParamList, 'WorkshopsModal'>>();
+  return (
+    <WorkshopsScreen
+      onClose={() => navigation.goBack()}
+      initialVehicleId={route.params?.initialVehicleId}
+    />
+  );
 };
 
 const VisitedPlacesMapModalScreen: React.FC = () => {

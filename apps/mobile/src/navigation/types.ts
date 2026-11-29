@@ -31,7 +31,7 @@ export type RootStackParamList = {
   RegionalPricesModal: undefined;
   CheapestStationsModal: undefined;
   PriceHistoryModal: undefined;
-  WorkshopsModal: undefined;
+  WorkshopsModal: { initialVehicleId?: string } | undefined;
   VisitedPlacesMapModal: undefined;
   SimulatorModal: undefined;
   VisualInspectionModal: undefined;

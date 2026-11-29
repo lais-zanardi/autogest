@@ -231,7 +231,9 @@ export const GarageScreen: React.FC = () => {
                 title="Oficinas"
                 subtitle="Contatos, telefone e atendimentos"
                 icon="Wrench"
-                onPress={() => navigation.navigate('WorkshopsModal')}
+                onPress={() =>
+                  navigation.navigate('WorkshopsModal', { initialVehicleId: activeVehicle.id })
+                }
               />
             </Card>
 

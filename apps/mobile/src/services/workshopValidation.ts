@@ -1,4 +1,4 @@
-import { Maintenance, WorkshopVisitRecord } from '@autogest/shared-types';
+import { Maintenance, WorkshopRecord, WorkshopVisitRecord } from '@autogest/shared-types';
 
 /**
  * US12.2 & US12.5: Validação pura de telefone brasileiro (opcional se vazio;
@@ -72,4 +72,69 @@ export function calcularTotalGastoOficina(
   }
 
   return Number((totalCentavos / 100).toFixed(2));
+}
+
+export interface WorkshopWithVehicles extends WorkshopRecord {
+  veiculosAtendidosIds: string[];
+}
+
+/**
+ * Deriva os veículos atendidos por cada oficina a partir de atendimentos e manutenções ativas,
+ * filtrando opcionalmente por um veículo específico (sem alterar o contrato de WorkshopRecord).
+ */
+export function filtrarOficinasPorVeiculo(
+  oficinas: WorkshopRecord[],
+  atendimentos: WorkshopVisitRecord[],
+  manutencoes: Maintenance[],
+  options?: {
+    vehicleId?: string | null;
+    apenasFavoritas?: boolean;
+  },
+): WorkshopWithVehicles[] {
+  const maintMap = new Map<string, Maintenance>();
+  for (const m of manutencoes || []) {
+    if (!m.deletedAt) {
+      maintMap.set(m.id, m);
+    }
+  }
+
+  const vehiclesByWorkshop = new Map<string, Set<string>>();
+  const addVehicle = (oficinaId: string, vehicleId?: string | null) => {
+    if (!oficinaId || !vehicleId) return;
+    let set = vehiclesByWorkshop.get(oficinaId);
+    if (!set) {
+      set = new Set<string>();
+      vehiclesByWorkshop.set(oficinaId, set);
+    }
+    set.add(vehicleId);
+  };
+
+  for (const att of atendimentos || []) {
+    if (att.excluido_em) continue;
+    const maint = maintMap.get(att.manutencao_id);
+    if (maint?.vehicleId) {
+      addVehicle(att.oficina_id, maint.vehicleId);
+    }
+  }
+
+  for (const maint of maintMap.values()) {
+    if (maint.workshopId && maint.vehicleId) {
+      addVehicle(maint.workshopId, maint.vehicleId);
+    }
+  }
+
+  const targetVehicleId = options?.vehicleId || null;
+  const onlyFavs = Boolean(options?.apenasFavoritas);
+
+  return (oficinas || [])
+    .filter(o => !o.excluido_em && (!onlyFavs || o.favorita))
+    .map(o => ({
+      ...o,
+      veiculosAtendidosIds: Array.from(vehiclesByWorkshop.get(o.id) || []),
+    }))
+    .filter(o => !targetVehicleId || o.veiculosAtendidosIds.includes(targetVehicleId))
+    .sort((a, b) => {
+      if (a.favorita !== b.favorita) return a.favorita ? -1 : 1;
+      return a.nome.localeCompare(b.nome);
+    });
 }

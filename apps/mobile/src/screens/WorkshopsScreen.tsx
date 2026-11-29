@@ -15,17 +15,24 @@ import {
 import { WorkshopDetailSummary, WorkshopRecord } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { useAppStore } from '../store/useAppStore';
 import { WorkshopService } from '../services/workshopService';
-import { montarUrlLigacaoTelefone } from '../services/workshopValidation';
+import { montarUrlLigacaoTelefone, WorkshopWithVehicles } from '../services/workshopValidation';
 import { formatarDataColeta, formatarMoeda } from '../utils/formatters';
 
 interface WorkshopsScreenProps {
   onClose: () => void;
+  initialVehicleId?: string | null;
 }
 
-export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => {
-  const [oficinas, setOficinas] = useState<WorkshopRecord[]>([]);
+export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({
+  onClose,
+  initialVehicleId = null,
+}) => {
+  const { vehicles } = useAppStore();
+  const [oficinas, setOficinas] = useState<WorkshopWithVehicles[]>([]);
   const [apenasFavoritas, setApenasFavoritas] = useState<boolean>(false);
+  const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(initialVehicleId);
   const [loading, setLoading] = useState<boolean>(true);
   const [showForm, setShowForm] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -40,19 +47,25 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState<boolean>(false);
 
-  const carregarLista = useCallback(async (onlyFavs: boolean) => {
-    setLoading(true);
-    try {
-      const lista = await WorkshopService.listarOficinas(onlyFavs);
-      setOficinas(lista);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const carregarLista = useCallback(
+    async (onlyFavs: boolean, vehicleId: string | null) => {
+      setLoading(true);
+      try {
+        const lista = await WorkshopService.listarOficinasComVeiculos({
+          apenasFavoritas: onlyFavs,
+          vehicleId,
+        });
+        setOficinas(lista);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
-    carregarLista(apenasFavoritas);
-  }, [apenasFavoritas, carregarLista]);
+    carregarLista(apenasFavoritas, selectedVehicleId);
+  }, [apenasFavoritas, selectedVehicleId, carregarLista]);
 
   const abrirFormulario = (oficina?: WorkshopRecord) => {
     setFormError(null);
@@ -97,7 +110,7 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
         });
       }
       setShowForm(false);
-      await carregarLista(apenasFavoritas);
+      await carregarLista(apenasFavoritas, selectedVehicleId);
     } catch (err: any) {
       setFormError(err?.message || 'Não foi possível salvar a oficina.');
     } finally {
@@ -107,9 +120,9 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
 
   const handleToggleFavorita = async (id: string) => {
     await WorkshopService.alternarFavorita(id);
-    await carregarLista(apenasFavoritas);
+    await carregarLista(apenasFavoritas, selectedVehicleId);
     if (detalhe?.oficina.id === id) {
-      const updated = await WorkshopService.obterDetalheOficina(id);
+      const updated = await WorkshopService.obterDetalheOficina(id, false, selectedVehicleId);
       setDetalhe(updated);
     }
   };
@@ -128,7 +141,7 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
   };
 
   const handleAbrirDetalhe = async (id: string) => {
-    const summary = await WorkshopService.obterDetalheOficina(id);
+    const summary = await WorkshopService.obterDetalheOficina(id, false, selectedVehicleId);
     setDetalhe(summary);
     setShowForm(false);
   };
@@ -145,7 +158,7 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
           onPress: async () => {
             await WorkshopService.excluirOficina(oficina.id);
             setDetalhe(null);
-            await carregarLista(apenasFavoritas);
+            await carregarLista(apenasFavoritas, selectedVehicleId);
           },
         },
       ],
@@ -333,6 +346,42 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
           </>
         ) : (
           <>
+            {vehicles.length > 0 && (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.filterRow}
+              >
+                <TouchableOpacity
+                  style={[styles.filterChip, !selectedVehicleId && styles.filterChipActive]}
+                  onPress={() => setSelectedVehicleId(null)}
+                >
+                  <Text
+                    style={[
+                      styles.filterChipText,
+                      !selectedVehicleId && styles.filterChipTextActive,
+                    ]}
+                  >
+                    Todos os veículos
+                  </Text>
+                </TouchableOpacity>
+                {vehicles.map(v => {
+                  const active = selectedVehicleId === v.id;
+                  return (
+                    <TouchableOpacity
+                      key={v.id}
+                      style={[styles.filterChip, active && styles.filterChipActive]}
+                      onPress={() => setSelectedVehicleId(v.id)}
+                    >
+                      <Text style={[styles.filterChipText, active && styles.filterChipTextActive]}>
+                        {v.name || v.model}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            )}
+
             <View style={styles.filterRow}>
               <TouchableOpacity
                 style={[styles.filterChip, !apenasFavoritas && styles.filterChipActive]}
@@ -362,51 +411,82 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({ onClose }) => 
               </View>
             ) : oficinas.length === 0 ? (
               <View style={styles.card}>
-                <Text style={styles.bodyBoldText}>Nenhuma oficina cadastrada</Text>
-                <Text style={styles.mutedText}>
-                  Salve suas oficinas de confiança com telefone, endereço e acompanhe o total gasto.
+                <Text style={styles.bodyBoldText}>
+                  {selectedVehicleId
+                    ? 'Nenhuma oficina atendeu este veículo ainda'
+                    : 'Nenhuma oficina cadastrada'}
                 </Text>
-                <TouchableOpacity style={styles.primaryBtn} onPress={() => abrirFormulario()}>
-                  <Text style={styles.primaryBtnText}>Cadastrar oficina</Text>
-                </TouchableOpacity>
+                <Text style={styles.mutedText}>
+                  {selectedVehicleId
+                    ? 'Oficinas aparecem aqui após serem vinculadas a uma manutenção deste veículo.'
+                    : 'Salve suas oficinas de confiança com telefone, endereço e acompanhe o total gasto.'}
+                </Text>
+                {selectedVehicleId ? (
+                  <TouchableOpacity
+                    style={styles.primaryBtn}
+                    onPress={() => setSelectedVehicleId(null)}
+                  >
+                    <Text style={styles.primaryBtnText}>Ver todas</Text>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity style={styles.primaryBtn} onPress={() => abrirFormulario()}>
+                    <Text style={styles.primaryBtnText}>Cadastrar oficina</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : (
-              oficinas.map(oficina => (
-                <TouchableOpacity
-                  key={oficina.id}
-                  style={styles.card}
-                  onPress={() => handleAbrirDetalhe(oficina.id)}
-                  activeOpacity={0.85}
-                >
-                  <View style={styles.rowBetween}>
-                    <Text style={styles.bodyBoldText}>{oficina.nome}</Text>
-                    <TouchableOpacity onPress={() => handleToggleFavorita(oficina.id)}>
-                      <Icon
-                        name="Star"
-                        size={18}
-                        color={oficina.favorita ? colors.lime : colors.textMuted}
-                      />
-                    </TouchableOpacity>
-                  </View>
-                  {oficina.endereco ? (
-                    <Text style={styles.mutedText}>{oficina.endereco}</Text>
-                  ) : null}
-                  <View style={styles.rowBetween}>
-                    <Text style={styles.mutedText}>
-                      {oficina.telefone || 'Sem telefone cadastrado'}
-                    </Text>
-                    {oficina.telefone ? (
-                      <TouchableOpacity
-                        style={styles.callChip}
-                        onPress={() => handleLigar(oficina.telefone)}
-                      >
-                        <Icon name="Phone" size={13} color={colors.background} />
-                        <Text style={styles.callChipText}>Ligar</Text>
+              oficinas.map(oficina => {
+                const servicedLabels = oficina.veiculosAtendidosIds
+                  .map(vid => vehicles.find(v => v.id === vid))
+                  .filter((v): v is NonNullable<typeof v> => Boolean(v))
+                  .map(v => v.name || v.model);
+
+                return (
+                  <TouchableOpacity
+                    key={oficina.id}
+                    style={styles.card}
+                    onPress={() => handleAbrirDetalhe(oficina.id)}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.bodyBoldText}>{oficina.nome}</Text>
+                      <TouchableOpacity onPress={() => handleToggleFavorita(oficina.id)}>
+                        <Icon
+                          name="Star"
+                          size={18}
+                          color={oficina.favorita ? colors.lime : colors.textMuted}
+                        />
                       </TouchableOpacity>
+                    </View>
+                    {oficina.endereco ? (
+                      <Text style={styles.mutedText}>{oficina.endereco}</Text>
                     ) : null}
-                  </View>
-                </TouchableOpacity>
-              ))
+                    {servicedLabels.length > 0 && (
+                      <View style={styles.vehicleBadgesRow}>
+                        {servicedLabels.map(label => (
+                          <View key={label} style={styles.vehicleBadge}>
+                            <Text style={styles.vehicleBadgeText}>{label}</Text>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                    <View style={styles.rowBetween}>
+                      <Text style={styles.mutedText}>
+                        {oficina.telefone || 'Sem telefone cadastrado'}
+                      </Text>
+                      {oficina.telefone ? (
+                        <TouchableOpacity
+                          style={styles.callChip}
+                          onPress={() => handleLigar(oficina.telefone)}
+                        >
+                          <Icon name="Phone" size={13} color={colors.background} />
+                          <Text style={styles.callChipText}>Ligar</Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })
             )}
           </>
         )}
@@ -489,6 +569,16 @@ const styles = StyleSheet.create({
   filterChipActive: { backgroundColor: colors.limeDim, borderColor: colors.lime },
   filterChipText: { ...typography.caption, color: colors.textSecondary },
   filterChipTextActive: { ...typography.captionBold, color: colors.lime },
+  vehicleBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  vehicleBadge: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  vehicleBadgeText: { ...typography.caption, color: colors.textSecondary, fontSize: 11 },
   centerBox: { paddingVertical: spacing.xl, alignItems: 'center' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   callChip: {

@@ -11,7 +11,9 @@ import { DatabaseConnection } from '../database/DatabaseConnection';
 import { SyncQueueRepository } from '../repositories/SyncQueueRepository';
 import {
   calcularTotalGastoOficina,
+  filtrarOficinasPorVeiculo,
   validarTelefoneOficina,
+  WorkshopWithVehicles,
 } from './workshopValidation';
 
 export const OFICINAS_TABLE = 'oficinas';
@@ -68,6 +70,29 @@ export class WorkshopService {
         if (a.favorita !== b.favorita) return a.favorita ? -1 : 1;
         return a.nome.localeCompare(b.nome);
       });
+  }
+
+  /**
+   * Lista oficinas da conta com os IDs dos veículos atendidos por cada uma,
+   * permitindo filtrar por veículo específico.
+   */
+  static async listarOficinasComVeiculos(options?: {
+    apenasFavoritas?: boolean;
+    vehicleId?: string | null;
+  }): Promise<WorkshopWithVehicles[]> {
+    const db = DatabaseConnection.getInstance();
+    const [oficinas, atendimentos, manutencoes] = await Promise.all([
+      db.getTableData<WorkshopRecord>(OFICINAS_TABLE),
+      db.getTableData<WorkshopVisitRecord>(ATENDIMENTOS_OFICINA_TABLE),
+      db.getTableData<Maintenance>('manutencoes'),
+    ]);
+
+    return filtrarOficinasPorVeiculo(
+      oficinas || [],
+      atendimentos || [],
+      manutencoes || [],
+      options,
+    );
   }
 
   static async buscarPorId(
@@ -205,6 +230,7 @@ export class WorkshopService {
   static async obterDetalheOficina(
     oficinaId: string,
     incluirExcluidas: boolean = false,
+    vehicleId?: string | null,
   ): Promise<WorkshopDetailSummary | null> {
     const oficina = await this.buscarPorId(oficinaId, incluirExcluidas);
     if (!oficina) return null;
@@ -220,7 +246,11 @@ export class WorkshopService {
       }
     }
 
-    const detalhes: WorkshopVisitDetail[] = atendimentos
+    const atendimentosFiltrados = vehicleId
+      ? atendimentos.filter(att => maintMap.get(att.manutencao_id)?.vehicleId === vehicleId)
+      : atendimentos;
+
+    const detalhes: WorkshopVisitDetail[] = atendimentosFiltrados
       .map(att => {
         const maint = maintMap.get(att.manutencao_id);
         return {
@@ -232,7 +262,7 @@ export class WorkshopService {
       })
       .sort((a, b) => b.data.localeCompare(a.data));
 
-    const totalGastoReais = calcularTotalGastoOficina(atendimentos, manutencoes);
+    const totalGastoReais = calcularTotalGastoOficina(atendimentosFiltrados, manutencoes);
 
     return {
       oficina,
