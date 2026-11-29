@@ -29,6 +29,7 @@ import {
 } from '../components';
 import { formatCurrency } from '../utils/formatters';
 import { Icon, IconName } from '../components/Icon';
+import { Card, ListRow, SectionLabel } from '../components/ui';
 import { colors, spacing, radius, typography } from '../theme';
 
 const MONTH_NAMES = [
@@ -231,8 +232,8 @@ export const ReportsScreen: React.FC = () => {
             }}
           >
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>ANÁLISE FINANCEIRA</Text>
-              <Text style={styles.title}>Relatórios & Despesas</Text>
+              <Text style={styles.eyebrow}>CONSUMO E FINANCEIRO</Text>
+              <Text style={styles.title}>Análises</Text>
             </View>
             <TouchableOpacity
               style={[styles.exportReportBtn, { flexDirection: 'row', alignItems: 'center', gap: 5 }]}
@@ -251,6 +252,49 @@ export const ReportsScreen: React.FC = () => {
               : 'Selecione um veículo ativo'}
           </Text>
         </View>
+
+        {/* Atalhos de análise (consumo e ferramentas) — casa canônica das análises do usuário */}
+        <SectionLabel label="CONSUMO" />
+        <Card style={styles.shortcutGroup}>
+          <ListRow
+            title="Análise de consumo"
+            subtitle="Média móvel e histórico de km/l"
+            icon="TrendingUp"
+            onPress={() => navigation.navigate('ConsumptionModal')}
+            isFirst
+          />
+          <ListRow
+            title="Metas de eficiência"
+            subtitle="Meta de consumo e dicas"
+            icon="Target"
+            onPress={() => navigation.navigate('EfficiencyGoalsModal')}
+          />
+          <ListRow
+            title="Perfil de condução"
+            subtitle="Autoavaliação e correlação com o consumo"
+            icon="Gauge"
+            onPress={() => navigation.navigate('DrivingProfileModal')}
+          />
+        </Card>
+
+        <SectionLabel label="FERRAMENTAS" />
+        <Card style={styles.shortcutGroup}>
+          <ListRow
+            title="Simulador"
+            subtitle="Etanol × gasolina, economia e viagem"
+            icon="Calculator"
+            onPress={() => navigation.navigate('SimulatorModal')}
+            isFirst
+          />
+          <ListRow
+            title="Comparar"
+            subtitle="Combustíveis e veículos"
+            icon="BarChart2"
+            onPress={() => navigation.navigate('ComparisonModal')}
+          />
+        </Card>
+
+        <SectionLabel label="FINANCEIRO" />
 
         {/* Barra de Navegação de Mês */}
         <View style={styles.monthNavigator}>
@@ -903,5 +947,10 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  shortcutGroup: {
+    padding: 0,
+    marginBottom: spacing.sm,
+    overflow: 'hidden',
   },
 });

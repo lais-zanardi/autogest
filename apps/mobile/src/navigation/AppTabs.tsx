@@ -92,7 +92,7 @@ export const AppTabs: React.FC = () => {
           name="Reports"
           component={ReportsScreen}
           options={{
-            tabBarLabel: 'Relatórios',
+            tabBarLabel: 'Análises',
             tabBarIcon: ({ color, size }) => <Icon name="TrendingUp" color={color} size={size ?? 20} />,
           }}
         />
