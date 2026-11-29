@@ -5,18 +5,28 @@ import { NavigationContainer } from '@react-navigation/native';
 import { ThemeProvider, theme } from './src/theme';
 import { RootNavigator } from './src/navigation';
 import { initDatabase } from './src/database';
+import { seedEntrega3IfEmpty } from './src/services/seedEntrega3';
 import { SyncService } from './src/services/sync';
 import { NotificacaoService } from './src/services/notificationService';
 import { RegionalPricesService } from './src/services/regionalPricesService';
 
 export default function App() {
   useEffect(() => {
-    initDatabase();
-    SyncService.init();
-    NotificacaoService.reconciliarAoAbrirApp().catch(err => {
-      console.warn('Erro ao reconciliar agendamentos ao abrir o app:', err);
-    });
-    RegionalPricesService.sincronizarAoAbrir().catch(() => {});
+    async function bootstrap() {
+      try {
+        await initDatabase();
+        await seedEntrega3IfEmpty();
+        SyncService.init();
+        NotificacaoService.reconciliarAoAbrirApp().catch(err => {
+          console.warn('Erro ao reconciliar agendamentos ao abrir o app:', err);
+        });
+        RegionalPricesService.sincronizarAoAbrir().catch(() => {});
+      } catch (err) {
+        console.error('Erro na inicializacao do App:', err);
+      }
+    }
+
+    bootstrap();
   }, []);
 
   return (

@@ -19,7 +19,7 @@ let cachedPreferences: UserPreferences = {
   unidade_consumo_principal: 'km/l',
   notificacoes_pausadas_ate: null,
   combustivel_principal: 'Gasolina',
-  municipio_padrao: 'São Paulo',
+  municipio_padrao: 'São José dos Campos',
 };
 
 /**

@@ -32,8 +32,8 @@ const RADIUS_OPTIONS = [5, 10, 25];
 export const CheapestStationsScreen: React.FC<CheapestStationsScreenProps> = ({ onClose }) => {
   const [combustivel, setCombustivel] = useState<FuelType>('Gasolina');
   const [raioKm, setRaioKm] = useState<number>(10);
-  const [municipioInput, setMunicipioInput] = useState<string>('São Paulo');
-  const [municipioAplicado, setMunicipioAplicado] = useState<string>('São Paulo');
+  const [municipioInput, setMunicipioInput] = useState<string>('São José dos Campos');
+  const [municipioAplicado, setMunicipioAplicado] = useState<string>('São José dos Campos');
   const [posicao, setPosicao] = useState<Coordinates | null>(null);
   const [permissaoNegada, setPermissaoNegada] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
@@ -82,7 +82,7 @@ export const CheapestStationsScreen: React.FC<CheapestStationsScreenProps> = ({ 
     (async () => {
       const prefs = await PreferencesService.obterPreferencias();
       const fuelPref = prefs.combustivel_principal || 'Gasolina';
-      const cityPref = prefs.municipio_padrao || 'São Paulo';
+      const cityPref = prefs.municipio_padrao || 'São José dos Campos';
       if (!active) return;
       setCombustivel(fuelPref);
       setMunicipioAplicado(cityPref);

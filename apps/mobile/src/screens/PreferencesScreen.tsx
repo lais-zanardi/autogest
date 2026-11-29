@@ -40,7 +40,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
   const [diasPausa, setDiasPausa] = useState('7');
   const [dataPausaTexto, setDataPausaTexto] = useState('');
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
-  const [municipioPadrao, setMunicipioPadrao] = useState<string>('São Paulo');
+  const [municipioPadrao, setMunicipioPadrao] = useState<string>('São José dos Campos');
 
   useEffect(() => {
     carregarPreferencias();
@@ -52,7 +52,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
       const prefs = await PreferencesService.obterPreferencias();
       setUnidade(prefs.unidade_consumo_principal || 'km/l');
       setPausadasAte(prefs.notificacoes_pausadas_ate);
-      setMunicipioPadrao(prefs.municipio_padrao || 'São Paulo');
+      setMunicipioPadrao(prefs.municipio_padrao || 'São José dos Campos');
     } catch {
       Alert.alert('Erro', 'Não foi possível carregar as preferências.');
     } finally {

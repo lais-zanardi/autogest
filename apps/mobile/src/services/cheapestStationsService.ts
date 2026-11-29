@@ -41,6 +41,10 @@ export class CheapestStationsService {
     let posicao: Coordinates | null = null;
     let permissaoNegada = false;
 
+    const targetMunicipio = (
+      params?.municipioFallback || (await PreferencesService.obterMunicipioPadrao())
+    ).trim();
+
     if (params?.forcarSemPosicao) {
       posicao = null;
       permissaoNegada = true;
@@ -48,7 +52,7 @@ export class CheapestStationsService {
       posicao = params.posicaoJaObtida;
       permissaoNegada = posicao === null;
     } else {
-      const gps = await GPSService.obterPosicaoComPermissao();
+      const gps = await GPSService.obterPosicaoComPermissao(targetMunicipio);
       posicao = gps.coords;
       permissaoNegada = gps.permissaoNegada;
     }
@@ -57,9 +61,7 @@ export class CheapestStationsService {
     const postosLocais = (await db.getTableData<FuelStationRecord>(POSTOS_TABLE)) || [];
     const precosLocais = (await db.getTableData<FuelPriceRecord>(PRECOS_TABLE)) || [];
 
-    const municipioAplicado = permissaoNegada
-      ? (params?.municipioFallback || (await PreferencesService.obterMunicipioPadrao())).trim()
-      : null;
+    const municipioAplicado = targetMunicipio || null;
 
     const postos = ordenarPostosPorPreco(postosLocais, posicao, combustivel, raioKm, {
       cachePrecosMunicipais: precosLocais,
