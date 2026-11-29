@@ -8,6 +8,7 @@ dotenv.config();
 export interface EnvironmentConfig {
   port: number;
   nodeEnv: string;
+  publicApiBaseUrl: string;
   databaseUrl: string;
   firebase: {
     projectId?: string;
@@ -21,7 +22,14 @@ export interface EnvironmentConfig {
     keyFile?: string;
     isConfigured: boolean;
   };
+  email: {
+    resendApiKey?: string;
+    fromAddress: string;
+    isConfigured: boolean;
+  };
   openWeatherApiKey?: string;
+  fipeSubscriptionToken?: string;
+  anpPricesUrl?: string;
 }
 
 const privateKey = process.env.FIREBASE_PRIVATE_KEY
@@ -33,10 +41,12 @@ const isFirebaseConfigured = Boolean(
 );
 
 const isGcsConfigured = Boolean(process.env.GCS_BUCKET_NAME);
+const resendApiKey = process.env.RESEND_API_KEY;
 
 export const env: EnvironmentConfig = {
   port: Number(process.env.PORT) || 3000,
   nodeEnv: process.env.NODE_ENV || 'development',
+  publicApiBaseUrl: process.env.PUBLIC_API_BASE_URL || 'https://api.autogest.app',
   databaseUrl: process.env.DATABASE_URL || 'postgres://postgres:postgres@localhost:5432/autogest',
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID,
@@ -50,5 +60,12 @@ export const env: EnvironmentConfig = {
     keyFile: process.env.GCS_KEY_FILE,
     isConfigured: isGcsConfigured,
   },
-  openWeatherApiKey: process.env.OPENWEATHER_API_KEY,
+  email: {
+    resendApiKey,
+    fromAddress: process.env.EMAIL_FROM || 'AutoGest <resumo@autogest.app>',
+    isConfigured: Boolean(resendApiKey),
+  },
+  openWeatherApiKey: process.env.OPENWEATHER_API_KEY || process.env.OWM_API_KEY,
+  fipeSubscriptionToken: process.env.FIPE_SUBSCRIPTION_TOKEN,
+  anpPricesUrl: process.env.ANP_PRICES_URL || process.env.ANP_API_URL,
 };

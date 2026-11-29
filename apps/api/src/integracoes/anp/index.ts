@@ -8,6 +8,7 @@ import { FuelType, PriceGranularity } from '@autogest/shared-types';
 
 export const ANP_DEFAULT_DATASET_URL =
   process.env.ANP_PRICES_URL ||
+  process.env.ANP_API_URL ||
   'https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/ultimas-4-semanas-gasolina-etanol.csv';
 
 export type AnpErrorCode = 'TIMEOUT' | 'HTTP_ERROR' | 'NETWORK_ERROR' | 'PARSE_ERROR';

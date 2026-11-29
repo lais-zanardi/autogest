@@ -9,7 +9,7 @@ export class OWMService {
    * Consulta OpenWeatherMap API para obter clima na coordenada GPS do abastecimento
    */
   static async getWeatherByCoordinates(lat: number, lon: number): Promise<WeatherInfo | null> {
-    const apiKey = process.env.OWM_API_KEY;
+    const apiKey = process.env.OPENWEATHER_API_KEY || process.env.OWM_API_KEY;
     if (!apiKey) {
       return { temperatureCelsius: 24.5, condition: 'Ensolarado', humidity: 60 };
     }

@@ -14,7 +14,7 @@ const defaultUseMock = rawEnvMock !== 'false';
 const defaultApiUrl =
   typeof process !== 'undefined' && process.env && process.env.API_URL
     ? process.env.API_URL
-    : 'http://10.0.2.2:3000/api/v1';
+    : 'http://127.0.0.1:3000/api/v1';
 
 // Flag de build de demonstração: ligada em desenvolvimento (__DEV__), em env DEMO_BUILD=true ou VITE_DEMO_BUILD=true
 const rawEnvDemo =
