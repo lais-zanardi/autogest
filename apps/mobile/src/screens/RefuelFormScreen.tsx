@@ -12,6 +12,7 @@ import {
   StatusBar,
   Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAppStore } from '../store/useAppStore';
 import { CameraService, GPSService, MobileOCRService } from '../services';
 import { FuelingService } from '../services/fuelingService';
@@ -56,6 +57,7 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
   refuelToEdit: initialRefuelToEdit,
   autoStartOcr = false,
 }) => {
+  const navigation = useNavigation<any>();
   const { selectedVehicle } = useAppStore();
 
   const [activeTab, setActiveTab] = useState<'form' | 'history'>('form');
@@ -683,7 +685,21 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
 
             {/* Posto */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Nome do Posto / Bandeira (opcional)</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                <Text style={[styles.label, { marginBottom: 0 }]}>Nome do Posto / Bandeira (opcional)</Text>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('CheapestStationsModal')}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel="Ver postos mais baratos próximos"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}
+                >
+                  <Icon name="MapPin" size={13} color={colors.lime} />
+                  <Text style={{ color: colors.lime, fontSize: 12, fontWeight: '600' }}>
+                    Ver postos mais baratos
+                  </Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
                 style={styles.input}
                 value={stationName}

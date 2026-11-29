@@ -27,6 +27,7 @@ export type RootStackParamList = {
   VehicleMarketValueModal: undefined;
   MaintenanceScheduleModal: { vehicleId?: string } | undefined;
   ExpenseCategoryChartModal: undefined;
+  FuelMarketModal: undefined;
   RegionalPricesModal: undefined;
   CheapestStationsModal: undefined;
   PriceHistoryModal: undefined;

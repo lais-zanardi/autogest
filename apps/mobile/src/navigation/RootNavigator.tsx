@@ -33,6 +33,7 @@ import { ComparisonScreen } from '../screens/ComparisonScreen';
 import { VehicleShareScreen } from '../screens/VehicleShareScreen';
 import { MonthlySummaryEmailScreen } from '../screens/MonthlySummaryEmailScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
+import { FuelMarketScreen } from '../screens/FuelMarketScreen';
 import { useAppStore } from '../store/useAppStore';
 import { AuthService } from '../services/authService';
 import { BiometricService } from '../services/biometricService';
@@ -180,6 +181,11 @@ const MonthlySummaryEmailModalScreen: React.FC = () => {
 const SettingsModalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   return <SettingsScreen onClose={() => navigation.goBack()} />;
+};
+
+const FuelMarketModalScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+  return <FuelMarketScreen onClose={() => navigation.goBack()} />;
 };
 
 export const RootNavigator: React.FC = () => {
@@ -371,6 +377,14 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen
             name="ExpenseCategoryChartModal"
             component={ExpenseCategoryChartModalScreen}
+            options={{
+              presentation: 'modal',
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen
+            name="FuelMarketModal"
+            component={FuelMarketModalScreen}
             options={{
               presentation: 'modal',
               headerShown: false,

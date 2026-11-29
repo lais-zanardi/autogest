@@ -459,6 +459,44 @@ export const DashboardScreen: React.FC = () => {
               onPressManage={() => navigation.navigate('EfficiencyGoalsModal')}
             />
 
+            {/* Seção própria: Combustível e postos (preço na região, postos mais baratos, alertas e mapa) */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('FuelMarketModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir combustível e postos"
+              style={{ marginBottom: 12 }}
+            >
+              <Card>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                    <View
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        backgroundColor: colors.limeDim,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Icon name="Fuel" size={18} color={colors.lime} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <SectionLabel label="COMBUSTÍVEL E POSTOS" style={{ marginVertical: 0, marginBottom: 2 }} />
+                      <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                        Preço na região e postos próximos
+                      </Text>
+                      <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+                        Média ANP, postos mais baratos e alertas de preço
+                      </Text>
+                    </View>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
+
             {/* Cartão de Teto Orçamentário Mensal (US15.6) */}
             <BudgetCard
               vehicle={selectedVehicle}
