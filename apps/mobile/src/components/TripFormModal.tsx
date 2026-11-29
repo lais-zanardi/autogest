@@ -14,6 +14,7 @@ import { Vehicle, Trip } from '@autogest/shared-types';
 import { TripService } from '../services/tripService';
 import { useTheme, typography } from '../theme';
 import { Icon } from './Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface TripFormModalProps {
   visible: boolean;
@@ -74,7 +75,7 @@ export const TripFormModal: React.FC<TripFormModalProps> = ({
       onSuccess(trip);
       onClose();
     } catch (e: any) {
-      Alert.alert('Erro', e.message || 'Não foi possível iniciar a viagem.');
+      Alert.alert('Erro', getFriendlyErrorMessage(e, 'Não foi possível iniciar a viagem.'));
     } finally {
       setIsSubmitting(false);
     }

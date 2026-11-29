@@ -12,6 +12,7 @@ import { Tag } from '@autogest/shared-types';
 import { TagService } from '../services/tagService';
 import { useTheme, typography } from '../theme';
 import { Icon } from './Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { theme as tokens } from '../theme/tokens';
 
 interface TagSelectorProps {
@@ -58,7 +59,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
       setInputText('');
       setShowSuggestions(false);
     } catch (e: any) {
-      Alert.alert('Erro', e.message || 'Não foi possível adicionar a etiqueta.');
+      Alert.alert('Erro', getFriendlyErrorMessage(e, 'Não foi possível adicionar a etiqueta.'));
     }
   };
 

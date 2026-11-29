@@ -17,6 +17,7 @@ import { TripFormModal } from '../components/TripFormModal';
 import { TripSummaryModal } from '../components/TripSummaryModal';
 import { VehicleHeaderSelector } from '../components/VehicleHeaderSelector';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface TripListScreenProps {
   onClose?: () => void;
@@ -94,7 +95,7 @@ export const TripListScreen: React.FC<TripListScreenProps> = ({
               setSelectedSummary(resumo);
               setSummaryModalVisible(true);
             } catch (err: any) {
-              Alert.alert('Erro', err.message || 'Falha ao finalizar viagem.');
+              Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível finalizar a viagem.'));
             }
           },
         },

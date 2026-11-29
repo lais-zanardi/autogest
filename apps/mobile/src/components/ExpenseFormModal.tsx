@@ -24,6 +24,7 @@ import { validateExpenseForm } from '../services/expenseValidation';
 import { colors, spacing, radius, typography } from '../theme';
 import { theme as tokens } from '../theme/tokens';
 import { Icon } from './Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { TagSelector } from './TagSelector';
 import { TagService } from '../services/tagService';
 
@@ -160,7 +161,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setSubmitError(err?.message || 'Erro ao salvar despesa.');
+      setSubmitError(getFriendlyErrorMessage(err, 'Não foi possível salvar a despesa.'));
     } finally {
       setIsSubmitting(false);
     }

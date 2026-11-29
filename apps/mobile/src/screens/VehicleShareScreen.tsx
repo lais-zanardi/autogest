@@ -18,6 +18,7 @@ import {
 } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { useAppStore } from '../store/useAppStore';
 import {
   gerarMatrizQrVisual,
@@ -57,9 +58,7 @@ export const VehicleShareScreen: React.FC<VehicleShareScreenProps> = ({ onClose 
       setActiveShare(created);
     } catch (err: any) {
       setErro(
-        err?.response?.data?.error ||
-          err?.message ||
-          'Não foi possível gerar o link de compartilhamento.',
+        getFriendlyErrorMessage(err, 'Não foi possível gerar o link de compartilhamento.'),
       );
     } finally {
       setGenerating(false);
@@ -82,7 +81,7 @@ export const VehicleShareScreen: React.FC<VehicleShareScreenProps> = ({ onClose 
       setActiveShare(null);
       Alert.alert('Link revogado', 'Este QR Code não dá mais acesso ao perfil do veículo.');
     } catch (err: any) {
-      setErro(err?.response?.data?.error || err?.message || 'Não foi possível revogar o link.');
+      setErro(getFriendlyErrorMessage(err, 'Não foi possível revogar o link.'));
     } finally {
       setRevoking(false);
     }
@@ -111,7 +110,7 @@ export const VehicleShareScreen: React.FC<VehicleShareScreenProps> = ({ onClose 
       setPublicProfile(profile);
     } catch (err: any) {
       setPublicProfile(null);
-      setErro(err?.response?.data?.error || err?.message || 'Perfil indisponível ou link expirado.');
+      setErro(getFriendlyErrorMessage(err, 'Perfil indisponível ou link expirado.'));
     } finally {
       setLoadingPublic(false);
     }

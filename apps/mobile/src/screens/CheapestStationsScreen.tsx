@@ -19,6 +19,7 @@ import { montarUrlMapaRota } from '../services/cheapestStationsDomain';
 import { Coordinates, MENSAGEM_MOTIVO_PERMISSAO_LOCALIZACAO } from '../services/gpsService';
 import { PreferencesService } from '../services/preferencesService';
 import { formatarMoeda, formatDecimal } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface CheapestStationsScreenProps {
   onClose: () => void;
@@ -64,7 +65,9 @@ export const CheapestStationsScreen: React.FC<CheapestStationsScreenProps> = ({ 
         }
       } catch (err: any) {
         setPostos([]);
-        setErrorMsg(err?.message || 'Não foi possível consultar os postos salvos localmente.');
+        setErrorMsg(
+          getFriendlyErrorMessage(err, 'Não foi possível consultar os postos próximos no momento.'),
+        );
       } finally {
         setLoading(false);
       }

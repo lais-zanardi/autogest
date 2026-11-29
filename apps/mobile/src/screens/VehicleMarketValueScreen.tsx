@@ -15,6 +15,7 @@ import { colors, spacing, radius, typography } from '../theme';
 import { MobileFipeService } from '../services/mobileFipeService';
 import { calcularDepreciacao } from '../services/fipeDepreciation';
 import { formatCurrency, formatMonth } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from '../components/Icon';
 import {
   FipeBrand,
@@ -174,7 +175,7 @@ export const VehicleMarketValueScreen: React.FC<VehicleMarketValueScreenProps> =
     } catch (err: any) {
       Alert.alert(
         'Erro na Consulta',
-        err.response?.data?.message || err.message || 'Serviço da Tabela FIPE temporariamente indisponível.'
+        getFriendlyErrorMessage(err, 'Serviço da Tabela FIPE temporariamente indisponível.'),
       );
     } finally {
       setConsulting(false);

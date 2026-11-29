@@ -21,6 +21,7 @@ import {
 } from '../backup';
 import { colors, spacing, radius } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface RestoreBackupScreenProps {
   onClose?: () => void;
@@ -139,7 +140,7 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
         });
       } else {
         setErrorBanner({
-          mensagem: err?.message || 'Não foi possível validar o arquivo de backup.',
+          mensagem: getFriendlyErrorMessage(err, 'Não foi possível validar o arquivo de backup.'),
         });
       }
     } finally {
@@ -175,8 +176,10 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
         });
       } else {
         setErrorBanner({
-          mensagem:
-            err?.message || 'Falha ao aplicar a restauração. Nenhuma alteração foi salva no banco.',
+          mensagem: getFriendlyErrorMessage(
+            err,
+            'Não foi possível aplicar a restauração. Nenhuma alteração foi salva.',
+          ),
         });
       }
     } finally {

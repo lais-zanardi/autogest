@@ -18,6 +18,7 @@ import {
 } from '../services/regionalPricesService';
 import { PreferencesService } from '../services/preferencesService';
 import { formatarMoeda } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface FuelMarketScreenProps {
   onClose: () => void;
@@ -47,9 +48,7 @@ export const FuelMarketScreen: React.FC<FuelMarketScreenProps> = ({ onClose }) =
     } catch (err: any) {
       setSummary(null);
       setErrorMsg(
-        err?.response?.data?.error ||
-          err?.message ||
-          'Não foi possível consultar os preços da região.',
+        getFriendlyErrorMessage(err, 'Não foi possível consultar os preços da região.'),
       );
     } finally {
       setLoading(false);

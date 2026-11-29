@@ -13,6 +13,7 @@ import {
 import { MaintenanceRule, Vehicle } from '@autogest/shared-types';
 import { MaintenanceAlertService, SERVICE_TYPE_LABELS } from '../services/maintenanceAlertService';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from './Icon';
 
 interface MaintenanceRuleModalProps {
@@ -107,7 +108,7 @@ export const MaintenanceRuleModal: React.FC<MaintenanceRuleModalProps> = ({
       await loadRules();
       onSuccess();
     } catch (e: any) {
-      Alert.alert('Erro ao salvar regra', e.message || 'Falha ao salvar regra.');
+      Alert.alert('Erro ao salvar regra', getFriendlyErrorMessage(e, 'Não foi possível salvar a regra.'));
     } finally {
       setSaving(false);
     }

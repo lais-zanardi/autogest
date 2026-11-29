@@ -15,6 +15,7 @@ import { OdometerService } from '../services/odometerService';
 import { validarNovoKm } from '../services/fuelingCalculations';
 import { parseDecimalInput } from '../services/vehicleValidation';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from './Icon';
 
 interface UpdateOdometerModalProps {
@@ -93,7 +94,7 @@ export const UpdateOdometerModal: React.FC<UpdateOdometerModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setError(err?.message || 'Erro ao atualizar quilometragem.');
+      setError(getFriendlyErrorMessage(err, 'Não foi possível atualizar a quilometragem.'));
     } finally {
       setIsSubmitting(false);
     }

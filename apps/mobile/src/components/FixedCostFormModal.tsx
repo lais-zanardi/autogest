@@ -14,6 +14,7 @@ import {
 import { Vehicle, FixedCost } from '@autogest/shared-types';
 import { FixedCostService, validateFixedCostForm } from '../services/fixedCostService';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from './Icon';
 
 interface FixedCostFormModalProps {
@@ -104,7 +105,7 @@ export const FixedCostFormModal: React.FC<FixedCostFormModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setSubmitError(err?.message || 'Erro ao salvar custo fixo.');
+      setSubmitError(getFriendlyErrorMessage(err, 'Não foi possível salvar o custo fixo.'));
     } finally {
       setIsSubmitting(false);
     }

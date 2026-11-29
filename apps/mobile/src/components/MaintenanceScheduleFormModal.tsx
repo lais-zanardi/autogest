@@ -19,6 +19,7 @@ import {
 } from '@autogest/shared-types';
 import { MaintenanceScheduleService } from '../services/maintenanceScheduleService';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon, IconName } from './Icon';
 
 interface MaintenanceScheduleFormModalProps {
@@ -127,7 +128,7 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
       }
       onClose();
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Falha ao salvar agendamento.');
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível salvar o agendamento.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -154,7 +155,7 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
               }
               onClose();
             } catch (err: any) {
-              Alert.alert('Erro', err?.message || 'Falha ao cancelar.');
+              Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível cancelar o agendamento.'));
             } finally {
               setIsSubmitting(false);
             }
@@ -180,7 +181,7 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
               await MaintenanceScheduleService.excluirAgendamento(scheduleToEdit.id);
               onClose();
             } catch (err: any) {
-              Alert.alert('Erro', err?.message || 'Falha ao excluir.');
+              Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível excluir o agendamento.'));
             } finally {
               setIsSubmitting(false);
             }

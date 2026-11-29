@@ -31,6 +31,7 @@ import { TagSelector } from './TagSelector';
 import { TagService } from '../services/tagService';
 import { validarNota, LIMITE_MAXIMO_NOTA } from '../services/routeContextService';
 import { Icon, IconName } from './Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface MaintenanceFormModalProps {
   visible: boolean;
@@ -169,7 +170,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
 
       setAttachments(prev => [...prev, savedAttachment]);
     } catch (err: any) {
-      Alert.alert('Atenção', err?.message || 'Falha ao selecionar imagem.');
+      Alert.alert('Atenção', getFriendlyErrorMessage(err, 'Não foi possível selecionar a imagem.'));
     }
   };
 
@@ -283,7 +284,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
 
       onClose();
     } catch (err: any) {
-      setSubmitError(err?.message || 'Falha ao salvar manutenção.');
+      setSubmitError(getFriendlyErrorMessage(err, 'Não foi possível salvar a manutenção.'));
     } finally {
       setIsSubmitting(false);
     }

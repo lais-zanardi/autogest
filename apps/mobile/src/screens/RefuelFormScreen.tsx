@@ -29,6 +29,7 @@ import { CoachMarkTarget } from '../components/CoachMarkTour';
 import { FuelType, Refuel, RouteType, Tag } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { formatCurrency, formatKml } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from '../components/Icon';
 import {
   identificarAnomaliasNoHistorico,
@@ -273,7 +274,10 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
         );
       }
     } catch (error: any) {
-      Alert.alert('OCR', error?.message || 'Não foi possível extrair dados automaticamente da imagem.');
+      Alert.alert(
+        'Leitura da Nota',
+        getFriendlyErrorMessage(error, 'Não foi possível ler os dados da imagem. Preencha manualmente.'),
+      );
     } finally {
       setIsScanning(false);
     }
@@ -478,7 +482,7 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
         }
       }
     } catch (e: any) {
-      Alert.alert('Erro ao Salvar', e.message || 'Falha ao registrar abastecimento.');
+      Alert.alert('Erro ao Salvar', getFriendlyErrorMessage(e, 'Não foi possível registrar o abastecimento.'));
     } finally {
       setIsSubmitting(false);
     }

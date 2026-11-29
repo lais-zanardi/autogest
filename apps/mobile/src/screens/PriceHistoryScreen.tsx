@@ -18,6 +18,7 @@ import { PriceAlertService } from '../services/priceAlertService';
 import { PreferencesService } from '../services/preferencesService';
 import { useAppStore } from '../store/useAppStore';
 import { formatarDataColeta, formatarMoeda, formatDecimal } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface PriceHistoryScreenProps {
   onClose: () => void;
@@ -130,7 +131,7 @@ export const PriceHistoryScreen: React.FC<PriceHistoryScreenProps> = ({ onClose 
         `Alerta salvo para ${combustivel} até ${formatarMoeda(salvo.preco_limite_centavos / 100)}.`,
       );
     } catch (err: any) {
-      setFeedbackError(err?.message || 'Não foi possível salvar o alerta de preço.');
+      setFeedbackError(getFriendlyErrorMessage(err, 'Não foi possível salvar o alerta de preço.'));
     } finally {
       setSavingAlert(false);
     }

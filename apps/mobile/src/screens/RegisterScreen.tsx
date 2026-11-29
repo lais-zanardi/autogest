@@ -13,6 +13,7 @@ import {
 import { colors, spacing, radius, typography } from '../theme';
 import { validateRegisterForm } from '../services/authValidation';
 import { AuthService } from '../services/authService';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { BiometricService } from '../services/biometricService';
 import { useAppStore } from '../store/useAppStore';
 import { BiometricsPromptModal } from '../components/BiometricsPromptModal';
@@ -56,7 +57,7 @@ export const RegisterScreen: React.FC<RegisterScreenProps> = ({ onNavigateToLogi
         setAuth(session.user, true);
       }
     } catch (err: any) {
-      setGeneralError(err.message || 'Falha ao realizar cadastro.');
+      setGeneralError(getFriendlyErrorMessage(err, 'Não foi possível concluir o cadastro.'));
     } finally {
       setIsLoading(false);
     }

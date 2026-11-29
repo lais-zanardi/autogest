@@ -13,6 +13,7 @@ import {
 import { useAppStore } from '../store/useAppStore';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import {
   ReportExportService,
   ReportType,
@@ -111,7 +112,7 @@ export const ReportExportScreen: React.FC<ReportExportScreenProps> = ({ onClose 
         setStatusMessage(null);
       }
     } catch (err: any) {
-      Alert.alert('Erro', err.message || 'Falha ao processar exportação.');
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível gerar o relatório.'));
     } finally {
       setIsExporting(false);
       setStatusMessage(null);

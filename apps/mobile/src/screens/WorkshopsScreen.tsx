@@ -19,6 +19,7 @@ import { useAppStore } from '../store/useAppStore';
 import { WorkshopService } from '../services/workshopService';
 import { montarUrlLigacaoTelefone, WorkshopWithVehicles } from '../services/workshopValidation';
 import { formatarDataColeta, formatarMoeda } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface WorkshopsScreenProps {
   onClose: () => void;
@@ -112,7 +113,7 @@ export const WorkshopsScreen: React.FC<WorkshopsScreenProps> = ({
       setShowForm(false);
       await carregarLista(apenasFavoritas, selectedVehicleId);
     } catch (err: any) {
-      setFormError(err?.message || 'Não foi possível salvar a oficina.');
+      setFormError(getFriendlyErrorMessage(err, 'Não foi possível salvar a oficina.'));
     } finally {
       setSaving(false);
     }

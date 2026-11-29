@@ -19,6 +19,7 @@ import { formatCurrency } from '../utils/formatters';
 import { colors, spacing, radius, typography } from '../theme';
 import { theme as tokens } from '../theme/tokens';
 import { Icon } from './Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface BudgetModalProps {
   visible: boolean;
@@ -110,7 +111,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Erro ao salvar orçamento mensal.');
+      setErrorMsg(getFriendlyErrorMessage(err, 'Erro ao salvar orçamento mensal.'));
     } finally {
       setIsSaving(false);
     }
@@ -124,7 +125,7 @@ export const BudgetModal: React.FC<BudgetModalProps> = ({
       onSuccess();
       onClose();
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Erro ao remover orçamento.');
+      setErrorMsg(getFriendlyErrorMessage(err, 'Erro ao remover orçamento.'));
     } finally {
       setIsSaving(false);
     }

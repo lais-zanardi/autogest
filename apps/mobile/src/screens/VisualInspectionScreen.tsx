@@ -13,6 +13,7 @@ import {
 import { InspectionReminderRecord } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { useAppStore } from '../store/useAppStore';
 import {
   ITENS_INSPECAO_PREDEFINIDOS,
@@ -60,7 +61,7 @@ export const VisualInspectionScreen: React.FC<VisualInspectionScreenProps> = ({ 
       });
       await carregar();
     } catch (err: any) {
-      setErro(err?.message || 'Não foi possível criar o lembrete.');
+      setErro(getFriendlyErrorMessage(err, 'Não foi possível criar o lembrete.'));
     }
   };
 

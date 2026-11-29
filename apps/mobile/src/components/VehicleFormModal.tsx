@@ -13,6 +13,7 @@ import { Vehicle, FuelType } from '@autogest/shared-types';
 import { VehicleService } from '../services/vehicleService';
 import { validateVehicleForm } from '../services/vehicleValidation';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from './Icon';
 
 interface VehicleFormModalProps {
@@ -134,7 +135,7 @@ export const VehicleFormModal: React.FC<VehicleFormModalProps> = ({
       }
       onClose();
     } catch (err: any) {
-      setApiError(err.message || 'Falha ao salvar veículo.');
+      setApiError(getFriendlyErrorMessage(err, 'Não foi possível salvar o veículo.'));
     } finally {
       setIsSubmitting(false);
     }

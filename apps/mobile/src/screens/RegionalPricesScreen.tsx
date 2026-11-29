@@ -18,6 +18,7 @@ import {
 } from '../services/regionalPricesService';
 import { PreferencesService } from '../services/preferencesService';
 import { formatarDataColeta, formatarMoeda } from '../utils/formatters';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface RegionalPricesScreenProps {
   onClose: () => void;
@@ -57,9 +58,7 @@ export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onCl
       } catch (err: any) {
         setDados(null);
         setErrorMsg(
-          err?.response?.data?.error ||
-            err?.message ||
-            'Não foi possível carregar os preços da região no momento.',
+          getFriendlyErrorMessage(err, 'Não foi possível carregar os preços da região no momento.'),
         );
       } finally {
         setLoading(false);

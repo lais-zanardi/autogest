@@ -18,6 +18,7 @@ import {
 } from '../backup';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 const ANDROID_FOLDERS = [
   {
@@ -108,7 +109,7 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
       setConfirmPassword('');
       setBackupResult(result);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Não foi possível gerar o backup local.');
+      setErrorMessage(getFriendlyErrorMessage(err, 'Não foi possível gerar o backup de segurança.'));
     } finally {
       setIsGenerating(false);
       setProgressStage('');

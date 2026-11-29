@@ -14,6 +14,7 @@ import {
 import { colors, spacing, radius, typography } from '../theme';
 import { validateLoginForm } from '../services/authValidation';
 import { AuthService } from '../services/authService';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { BiometricService } from '../services/biometricService';
 import { EnvConfig } from '../config/env';
 import { useAppStore } from '../store/useAppStore';
@@ -95,7 +96,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
         setAuth(session.user, true);
       }
     } catch (err: any) {
-      setGeneralError(err.message || 'Falha ao autenticar.');
+      setGeneralError(getFriendlyErrorMessage(err, 'Não foi possível entrar. Verifique seus dados.'));
     } finally {
       setIsLoading(false);
     }

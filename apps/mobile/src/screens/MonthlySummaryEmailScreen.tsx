@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from '../components/Icon';
 import { useAppStore } from '../store/useAppStore';
 import { MonthlySummaryPreferencesService } from '../services/monthlySummaryPreferencesService';
@@ -73,7 +74,7 @@ export const MonthlySummaryEmailScreen: React.FC<MonthlySummaryEmailScreenProps>
           : 'Envio de resumo mensal por e-mail desativado.',
       );
     } catch (err: any) {
-      setErro(err?.message || 'Não foi possível salvar a preferência.');
+      setErro(getFriendlyErrorMessage(err, 'Não foi possível salvar a preferência.'));
     } finally {
       setSaving(false);
     }

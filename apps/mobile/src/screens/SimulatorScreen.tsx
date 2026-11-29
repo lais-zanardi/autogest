@@ -17,6 +17,7 @@ import {
 } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import {
   compararEtanolGasolina,
   custoEconomiaPotencial,
@@ -158,7 +159,7 @@ export const SimulatorScreen: React.FC<SimulatorScreenProps> = ({ onClose }) => 
       }
       await carregarHistorico();
     } catch (err: any) {
-      setErro(err?.message || 'Verifique os valores informados para calcular.');
+      setErro(getFriendlyErrorMessage(err, 'Verifique os valores informados para calcular.'));
     }
   };
 

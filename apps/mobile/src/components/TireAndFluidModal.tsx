@@ -21,6 +21,7 @@ import {
 } from '@autogest/shared-types';
 import { TireAndFluidService } from '../services/tireAndFluidService';
 import { colors, spacing, radius, typography } from '../theme';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { Icon } from './Icon';
 
 export type TireFluidTab = 'pneu' | 'fluido';
@@ -148,7 +149,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
       onSuccess?.();
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Erro ao salvar registro.');
+      setErrorMsg(getFriendlyErrorMessage(err, 'Não foi possível salvar o registro.'));
     } finally {
       setSaving(false);
     }

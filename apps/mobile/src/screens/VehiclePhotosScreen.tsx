@@ -14,6 +14,7 @@ import {
 import { VehiclePhotoRecord } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { useAppStore } from '../store/useAppStore';
 import { CameraService } from '../services/cameraService';
 import { VehiclePhotoService } from '../services/vehiclePhotoService';
@@ -77,7 +78,7 @@ export const VehiclePhotosScreen: React.FC<VehiclePhotosScreenProps> = ({ onClos
       // Envio em background usando o mesmo fluxo de URL assinada da US09
       VehiclePhotoService.enviarFotoParaNuvem(nova.id).then(() => carregar()).catch(() => {});
     } catch (err: any) {
-      setErro(err?.message || 'Não foi possível adicionar a foto.');
+      setErro(getFriendlyErrorMessage(err, 'Não foi possível adicionar a foto.'));
     } finally {
       setCapturing(false);
     }
@@ -89,7 +90,7 @@ export const VehiclePhotosScreen: React.FC<VehiclePhotosScreenProps> = ({ onClos
       await VehiclePhotoService.definirFotoCapa(selectedVehicle.id, fotoId);
       await carregar();
     } catch (err: any) {
-      Alert.alert('Erro', err?.message || 'Não foi possível definir a foto de capa.');
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível definir a foto de capa.'));
     }
   };
 

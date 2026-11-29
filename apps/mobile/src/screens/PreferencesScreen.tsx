@@ -19,6 +19,7 @@ import {
 } from '../services/preferencesService';
 import { NotificacaoService } from '../services/notificationService';
 import { Icon } from '../components/Icon';
+import { getFriendlyErrorMessage } from '../utils/errorMessages';
 import { EnvConfig } from '../config/env';
 import { SyncService } from '../services/sync';
 
@@ -109,7 +110,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
       setMensagemSucesso(`Unidade principal alterada para ${novaUnidade}.`);
       setTimeout(() => setMensagemSucesso(null), 3000);
     } catch (err: any) {
-      Alert.alert('Erro', err.message || 'Falha ao salvar preferência de unidade.');
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível salvar a preferência de unidade.'));
     } finally {
       setSalvando(false);
     }
@@ -140,7 +141,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
       }
       setTimeout(() => setMensagemSucesso(null), 3000);
     } catch (err: any) {
-      Alert.alert('Erro na Pausa', err.message || 'Falha ao pausar notificações.');
+      Alert.alert('Erro na Pausa', getFriendlyErrorMessage(err, 'Não foi possível pausar as notificações.'));
     } finally {
       setSalvando(false);
     }
@@ -158,7 +159,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
       setMensagemSucesso(msg);
       setTimeout(() => setMensagemSucesso(null), 4000);
     } catch (err: any) {
-      Alert.alert('Erro', err.message || 'Falha ao retomar notificações.');
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível retomar as notificações.'));
     } finally {
       setSalvando(false);
     }
