@@ -2,10 +2,9 @@ import { NavigatorScreenParams } from '@react-navigation/native';
 
 export type MainTabParamList = {
   Dashboard: undefined;
-  Garage: undefined;
   NewRefuelAction: undefined;
   Reports: undefined;
-  Settings: undefined;
+  Garage: undefined;
 };
 
 export type RootStackParamList = {
@@ -13,6 +12,7 @@ export type RootStackParamList = {
   Register: undefined;
   BiometricLock: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
+  SettingsModal: undefined;
   NewFuelingModal: undefined;
   CreateBackupModal: undefined;
   RestoreBackupModal: undefined;

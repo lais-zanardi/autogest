@@ -32,6 +32,7 @@ import { DrivingProfileScreen } from '../screens/DrivingProfileScreen';
 import { ComparisonScreen } from '../screens/ComparisonScreen';
 import { VehicleShareScreen } from '../screens/VehicleShareScreen';
 import { MonthlySummaryEmailScreen } from '../screens/MonthlySummaryEmailScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
 import { useAppStore } from '../store/useAppStore';
 import { AuthService } from '../services/authService';
 import { BiometricService } from '../services/biometricService';
@@ -169,6 +170,11 @@ const MonthlySummaryEmailModalScreen: React.FC = () => {
   return <MonthlySummaryEmailScreen onClose={() => navigation.goBack()} />;
 };
 
+const SettingsModalScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+  return <SettingsScreen onClose={() => navigation.goBack()} />;
+};
+
 export const RootNavigator: React.FC = () => {
   const {
     isAuthenticated,
@@ -251,6 +257,14 @@ export const RootNavigator: React.FC = () => {
         // Usuário autenticado e desbloqueado: Acesso completo ao app
         <>
           <Stack.Screen name="MainTabs" component={AppTabs} />
+          <Stack.Screen
+            name="SettingsModal"
+            component={SettingsModalScreen}
+            options={{
+              presentation: 'modal',
+              headerShown: false,
+            }}
+          />
           <Stack.Screen
             name="NewFuelingModal"
             component={NewFuelingModalScreen}

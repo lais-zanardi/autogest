@@ -33,7 +33,8 @@ import {
   BudgetCard,
   BudgetModal,
 } from '../components';
-import { Card, ListRow, SectionLabel, IconButton } from '../components/ui';
+import { Card, SectionLabel } from '../components/ui';
+import { ProfileAvatarButton } from '../components/ProfileAvatarButton';
 import { EfficiencyGoalCard } from '../components/EfficiencyGoalCard';
 import { formatCurrency, formatKml, formatKm, formatNumber } from '../utils/formatters';
 import { colors, spacing, radius, typography } from '../theme';
@@ -135,40 +136,11 @@ export const DashboardScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-        {/* Cabeçalho unificado: Seletor de Veículo + Ações rápidas no mesmo nível */}
+        {/* Cabeçalho: seletor do veículo ativo + avatar (Perfil e Ajustes) */}
         <View style={styles.header}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <IconButton
-                icon="Bell"
-                size={16}
-                style={{ width: 44, height: 44 }}
-                onPress={() => navigation.navigate('PreferencesModal')}
-                accessibilityLabel="Notificações"
-              />
-              <IconButton
-                icon="Calendar"
-                size={16}
-                style={{ width: 44, height: 44 }}
-                onPress={() => navigation.navigate('MaintenanceScheduleModal', { vehicleId: selectedVehicle?.id })}
-                accessibilityLabel="Agendamentos de Manutenção"
-              />
-              <IconButton
-                icon="Navigation"
-                size={16}
-                style={{ width: 44, height: 44 }}
-                onPress={() => navigation.navigate('TripModal')}
-                accessibilityLabel="Modo Viagem"
-              />
-              <IconButton
-                icon="Search"
-                size={16}
-                style={{ width: 44, height: 44 }}
-                onPress={() => navigation.navigate('SearchModal')}
-                accessibilityLabel="Buscar registros do veículo"
-              />
-            </View>
+            <ProfileAvatarButton />
           </View>
         </View>
 
