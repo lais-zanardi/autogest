@@ -3,6 +3,7 @@ import type { Refuel } from '@autogest/shared-types';
 
 export type MainTabParamList = {
   Dashboard: undefined;
+  History: undefined;
   NewRefuelAction: undefined;
   Reports: undefined;
   Garage: undefined;

@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { MainTabParamList } from './types';
 import { DashboardScreen } from '../screens/DashboardScreen';
+import { HistoryScreen } from '../screens/HistoryScreen';
 import { GarageScreen } from '../screens/GarageScreen';
 import { ReportsScreen } from '../screens/ReportsScreen';
 import { CoachMarkProvider, CoachMarkTarget } from '../components/CoachMarkTour';
@@ -64,6 +65,14 @@ export const AppTabs: React.FC = () => {
           options={{
             tabBarLabel: 'Início',
             tabBarIcon: ({ color, size }) => <Icon name="LayoutDashboard" color={color} size={size ?? 20} />,
+          }}
+        />
+        <Tab.Screen
+          name="History"
+          component={HistoryScreen}
+          options={{
+            tabBarLabel: 'Histórico',
+            tabBarIcon: ({ color, size }) => <Icon name="Clock" color={color} size={size ?? 20} />,
           }}
         />
         <Tab.Screen
