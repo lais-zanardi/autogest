@@ -29,8 +29,8 @@ const FUEL_OPTIONS: FuelType[] = ['Gasolina', 'Etanol', 'Diesel', 'GNV'];
 
 export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onClose }) => {
   const [combustivel, setCombustivel] = useState<FuelType>('Gasolina');
-  const [municipio, setMunicipio] = useState<string>('São Paulo');
-  const [municipioInput, setMunicipioInput] = useState<string>('São Paulo');
+  const [municipio, setMunicipio] = useState<string>('São José dos Campos');
+  const [municipioInput, setMunicipioInput] = useState<string>('São José dos Campos');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onCl
     (async () => {
       const prefs = await PreferencesService.obterPreferencias();
       const fuelPref = prefs.combustivel_principal || 'Gasolina';
-      const cityPref = prefs.municipio_padrao || 'São Paulo';
+      const cityPref = prefs.municipio_padrao || 'São José dos Campos';
       if (!active) return;
       setCombustivel(fuelPref);
       setMunicipio(cityPref);
@@ -198,10 +198,12 @@ export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onCl
                 </View>
               </View>
 
-              <Text style={styles.heroPrice}>
-                {formatarMoeda(dados.preco_medio_centavos / 100)}
+              <View style={styles.priceRow}>
+                <Text style={styles.heroPrice}>
+                  {formatarMoeda(dados.preco_medio_centavos / 100)}
+                </Text>
                 <Text style={styles.heroUnit}> /L</Text>
-              </Text>
+              </View>
 
               <Text style={styles.heroSubtitle}>
                 {dados.municipio}
@@ -450,13 +452,23 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textSecondary,
   },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginVertical: 2,
+  },
   heroPrice: {
     ...typography.hero,
     color: colors.textPrimary,
+    includeFontPadding: false,
+    lineHeight: 44,
+    paddingVertical: 2,
   },
   heroUnit: {
     ...typography.body,
     color: colors.textSecondary,
+    includeFontPadding: false,
+    marginLeft: 4,
   },
   heroSubtitle: {
     ...typography.caption,

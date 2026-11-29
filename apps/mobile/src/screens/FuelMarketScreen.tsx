@@ -118,10 +118,12 @@ export const FuelMarketScreen: React.FC<FuelMarketScreenProps> = ({ onClose }) =
                     {summary.combustivel} • {summary.municipio}
                     {summary.uf ? `/${summary.uf}` : ''}
                   </Text>
-                  <Text style={styles.heroPrice}>
-                    {formatarMoeda(summary.preco_medio_centavos / 100)}
+                  <View style={styles.priceRow}>
+                    <Text style={styles.heroPrice}>
+                      {formatarMoeda(summary.preco_medio_centavos / 100)}
+                    </Text>
                     <Text style={styles.heroUnit}> /L</Text>
-                  </Text>
+                  </View>
                 </View>
                 {summary.clima && typeof summary.clima.temperatura_atual === 'number' ? (
                   <View style={styles.weatherPill}>
@@ -211,14 +213,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: spacing.sm,
   },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginTop: 4,
+  },
   heroPrice: {
     ...typography.h1,
     color: colors.lime,
-    marginTop: 4,
+    includeFontPadding: false,
+    lineHeight: 32,
+    paddingVertical: 2,
   },
   heroUnit: {
     ...typography.caption,
     color: colors.textSecondary,
+    includeFontPadding: false,
+    marginLeft: 4,
   },
   weatherPill: {
     flexDirection: 'row',
