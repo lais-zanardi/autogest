@@ -97,8 +97,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onClose }) => {
           />
         </Card>
 
-        {/* Seção de Demonstração (ETAPA 41 - restrita a builds de apresentação) */}
-        <DemoSection />
+        {/* Seção de Demonstração (restrita a builds __DEV__ com DEMO_MODE=true) */}
+        {typeof __DEV__ !== 'undefined' && __DEV__ && process.env.DEMO_MODE === 'true' ? (
+          <DemoSection />
+        ) : null}
 
         <SectionLabel label="AJUDA E SOBRE" />
         <Card style={styles.cardGroup}>

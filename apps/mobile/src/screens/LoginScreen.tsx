@@ -35,8 +35,22 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Modo Mock (VITE_USE_MOCK)
+  // Ferramentas de desenvolvimento: ocultas em produção e reveladas em __DEV__ com 7 toques no logo
+  const isDevBuild = typeof __DEV__ !== 'undefined' && __DEV__;
   const [isMockMode, setIsMockMode] = useState<boolean>(EnvConfig.isMockMode());
+  const [devTapCount, setDevTapCount] = useState(0);
+  const [showDevTools, setShowDevTools] = useState(false);
+
+  const handleBrandTap = () => {
+    if (!isDevBuild) return;
+    const next = devTapCount + 1;
+    if (next >= 7) {
+      setShowDevTools(prev => !prev);
+      setDevTapCount(0);
+    } else {
+      setDevTapCount(next);
+    }
+  };
 
   // Biometria
   const [canUseBiometrics, setCanUseBiometrics] = useState(false);
@@ -157,32 +171,37 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onNavigateToRegister }
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         {/* Header / Editorial Brand */}
         <View style={styles.header}>
-          <Text style={styles.brandTitle}>AutoGest</Text>
+          <TouchableOpacity onPress={handleBrandTap} activeOpacity={1}>
+            <Text style={styles.brandTitle}>AutoGest</Text>
+          </TouchableOpacity>
           <Text style={styles.brandSubtitle}>Gestão Veicular & Inteligência Financeira</Text>
 
-          {/* Badge de Chaveamento Mock vs API Real */}
-          <TouchableOpacity
-            style={[styles.envBadge, isMockMode ? styles.envBadgeMock : styles.envBadgeReal, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }]}
-            onPress={toggleMockMode}
-            activeOpacity={0.8}
-          >
-            <Icon
-              name={isMockMode ? 'Zap' : 'Globe'}
-              size={13}
-              color={isMockMode ? colors.black : colors.lime}
-            />
-            <Text style={styles.envBadgeText}>
-              {isMockMode
-                ? 'VITE_USE_MOCK: ATIVO (Simulado)'
-                : 'VITE_USE_MOCK: INATIVO (API Real)'}
-            </Text>
-          </TouchableOpacity>
+          {isDevBuild && showDevTools && (
+            <TouchableOpacity
+              style={[
+                styles.envBadge,
+                isMockMode ? styles.envBadgeMock : styles.envBadgeReal,
+                { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+              ]}
+              onPress={toggleMockMode}
+              activeOpacity={0.8}
+            >
+              <Icon
+                name={isMockMode ? 'Zap' : 'Globe'}
+                size={13}
+                color={isMockMode ? colors.black : colors.lime}
+              />
+              <Text style={styles.envBadgeText}>
+                {isMockMode ? 'Modo Simulado (DEV)' : 'API Remota (DEV)'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
             <Text style={styles.cardTitle}>Entrar na conta</Text>
-            {isMockMode && (
+            {isDevBuild && showDevTools && isMockMode && (
               <TouchableOpacity onPress={fillTestData} activeOpacity={0.7}>
                 <Text style={styles.fillTestButtonText}>Preencher Teste</Text>
               </TouchableOpacity>

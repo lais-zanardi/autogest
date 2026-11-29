@@ -230,10 +230,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onClose, onSelectRec
             <Text style={[typography.bodyBold, { color: colors.lime }]}>
               {formatCurrency(item.amount)}
             </Text>
-            {/* US33.4: ID curto (8 primeiros caracteres do UUID) */}
-            <Text style={[styles.shortIdBadge, { color: colors.textMuted }]}>
-              ID: {shortId}
-            </Text>
           </View>
         </View>
 

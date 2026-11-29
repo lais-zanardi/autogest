@@ -4,6 +4,11 @@ import { AuditEntityName, AuditLogRecord } from '@autogest/shared-types';
 import { AuditPeriodPreset, AuditService } from '../services/auditService';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import {
+  formatAuditTitle,
+  formatAuditFieldLabel,
+  formatAuditFieldValue,
+} from '../utils/auditFormatters';
 
 const ENTITY_FILTERS: Array<{ id: AuditEntityName | 'todas'; label: string }> = [
   { id: 'todas', label: 'Todas' },
@@ -80,13 +85,13 @@ export const AuditHistoryScreen: React.FC<AuditHistoryScreenProps> = ({ onClose 
     }
 
     return keys.map(key => {
-      const valAntes = antes[key] !== undefined ? JSON.stringify(antes[key]) : '—';
-      const valDepois = depois[key] !== undefined ? JSON.stringify(depois[key]) : '—';
+      const valAntes = formatAuditFieldValue(antes[key]);
+      const valDepois = formatAuditFieldValue(depois[key]);
       const changed = valAntes !== valDepois;
 
       return (
         <View key={key} style={[styles.diffRow, changed && styles.diffRowChanged]}>
-          <Text style={styles.diffFieldKey}>{key}</Text>
+          <Text style={styles.diffFieldKey}>{formatAuditFieldLabel(key)}</Text>
           <View style={styles.diffValuesCol}>
             <Text style={styles.diffBeforeText}>Antes: {valAntes}</Text>
             <Text style={styles.diffAfterText}>Depois: {valDepois}</Text>
@@ -102,8 +107,8 @@ export const AuditHistoryScreen: React.FC<AuditHistoryScreenProps> = ({ onClose 
         {/* Cabeçalho */}
         <View style={styles.headerRow}>
           <View style={styles.headerTextCol}>
-            <Text style={styles.eyebrow}>TRILHA DE AUDITORIA</Text>
-            <Text style={styles.title}>Histórico de Alterações</Text>
+            <Text style={styles.eyebrow}>ATIVIDADES</Text>
+            <Text style={styles.title}>Histórico de Atividades</Text>
           </View>
           {onClose && (
             <TouchableOpacity
@@ -192,13 +197,14 @@ export const AuditHistoryScreen: React.FC<AuditHistoryScreenProps> = ({ onClose 
                 </View>
 
                 <Text style={styles.logEntityTitle}>
-                  Entidade: <Text style={styles.logEntityHighlight}>{log.entidade}</Text> • ID:{' '}
-                  {log.entidade_id.substring(0, 12)}
+                  <Text style={styles.logEntityHighlight}>
+                    {formatAuditTitle(log.entidade, log.acao)}
+                  </Text>
                 </Text>
 
                 {isExpanded && (
                   <View style={styles.diffContainer} accessibilityLabel="detalhe-antes-depois">
-                    <Text style={styles.diffHeader}>DETALHE DOS CAMPOS (ANTES / DEPOIS)</Text>
+                    <Text style={styles.diffHeader}>DETALHES DA ALTERAÇÃO</Text>
                     {renderDiffFields(log)}
                   </View>
                 )}
