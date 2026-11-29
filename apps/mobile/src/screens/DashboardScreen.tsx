@@ -47,7 +47,7 @@ import { statusDaMeta, perfilDeRodagem, recomendar } from '../services/efficienc
 import catalogJson from '../assets/eco_tips_catalog.json';
 
 export const DashboardScreen: React.FC = () => {
-  const { user, selectedVehicle, dashboardIndicators, isLoadingDashboard } = useAppStore();
+  const { user, selectedVehicle, dashboardIndicators, isLoadingDashboard, dataVersion } = useAppStore();
   const navigation = useNavigation<any>();
   const [odometerModalVisible, setOdometerModalVisible] = useState(false);
   const [expenseModalVisible, setExpenseModalVisible] = useState(false);
@@ -75,6 +75,14 @@ export const DashboardScreen: React.FC = () => {
     percentual: 0,
   });
   const [topEcoTip, setTopEcoTip] = useState<EcoTip | undefined>(undefined);
+
+  // Registros criados pelas ações rápidas do FAB (fora desta tela) disparam recarga dos cards
+  useEffect(() => {
+    if (dataVersion > 0) {
+      setRefreshMaintTrigger(prev => prev + 1);
+      setRefreshAlertsTrigger(prev => prev + 1);
+    }
+  }, [dataVersion]);
 
   useEffect(() => {
     if (selectedVehicle?.id) {

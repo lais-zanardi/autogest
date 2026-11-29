@@ -16,6 +16,12 @@ interface AppState {
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
   lastSyncAt: string | null;
   pendingSyncCount: number;
+  /**
+   * Contador incrementado quando um registro é criado/alterado fora da tela atual
+   * (ex.: ações rápidas do FAB). Telas dependentes de dados o usam para recarregar.
+   */
+  dataVersion: number;
+  bumpDataVersion: () => void;
   setUser: (user: User | null) => void;
   setAuth: (user: User | null, isAuthenticated: boolean) => void;
   setBiometricsLocked: (locked: boolean) => void;
@@ -49,6 +55,8 @@ export const useAppStore = create<AppState>(set => ({
   syncStatus: 'idle',
   lastSyncAt: null,
   pendingSyncCount: 0,
+  dataVersion: 0,
+  bumpDataVersion: () => set(state => ({ dataVersion: state.dataVersion + 1 })),
   setUser: user => set({ user, isAuthenticated: !!user }),
   setAuth: (user, isAuthenticated) => set({ user, isAuthenticated }),
   setBiometricsLocked: isBiometricsLocked => set({ isBiometricsLocked }),

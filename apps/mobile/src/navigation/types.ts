@@ -1,4 +1,5 @@
 import { NavigatorScreenParams } from '@react-navigation/native';
+import type { Refuel } from '@autogest/shared-types';
 
 export type MainTabParamList = {
   Dashboard: undefined;
@@ -13,7 +14,7 @@ export type RootStackParamList = {
   BiometricLock: undefined;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   SettingsModal: undefined;
-  NewFuelingModal: undefined;
+  NewFuelingModal: { startWithOcr?: boolean; refuelToEdit?: Refuel } | undefined;
   CreateBackupModal: undefined;
   RestoreBackupModal: undefined;
   AuditHistoryModal: undefined;

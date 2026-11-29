@@ -47,7 +47,7 @@ const MONTH_NAMES = [
 ];
 
 export const ReportsScreen: React.FC = () => {
-  const { selectedVehicle } = useAppStore();
+  const { selectedVehicle, dataVersion } = useAppStore();
   const navigation = useNavigation<any>();
 
   const currentDate = new Date();
@@ -119,7 +119,7 @@ export const ReportsScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [selectedVehicle, selectedYear, selectedMonth]);
+  }, [selectedVehicle, selectedYear, selectedMonth, dataVersion]);
 
   useEffect(() => {
     loadData();

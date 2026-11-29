@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from './types';
 import { AppTabs } from './AppTabs';
 import { RefuelFormScreen } from '../screens/RefuelFormScreen';
@@ -42,7 +42,14 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const NewFuelingModalScreen: React.FC = () => {
   const navigation = useNavigation();
-  return <RefuelFormScreen onClose={() => navigation.goBack()} />;
+  const route = useRoute<RouteProp<RootStackParamList, 'NewFuelingModal'>>();
+  return (
+    <RefuelFormScreen
+      onClose={() => navigation.goBack()}
+      autoStartOcr={route.params?.startWithOcr === true}
+      refuelToEdit={route.params?.refuelToEdit ?? null}
+    />
+  );
 };
 
 const CreateBackupModalScreen: React.FC = () => {

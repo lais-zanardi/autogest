@@ -47,11 +47,14 @@ const FUEL_TYPES: FuelType[] = ['Gasolina', 'Etanol', 'Flex', 'Diesel', 'GNV'];
 interface RefuelFormScreenProps {
   onClose: () => void;
   refuelToEdit?: Refuel | null;
+  /** Abre o fluxo de OCR ao montar (ação rápida "Escanear cupom"). Os dados continuam exigindo revisão. */
+  autoStartOcr?: boolean;
 }
 
 export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
   onClose,
   refuelToEdit: initialRefuelToEdit,
+  autoStartOcr = false,
 }) => {
   const { selectedVehicle } = useAppStore();
 
@@ -297,6 +300,14 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
   };
 
   // Salvar abastecimento
+  // Ação rápida "Escanear cupom": inicia o OCR uma única vez ao abrir a tela.
+  // O resultado apenas preenche o formulário; o usuário revisa e confirma antes de salvar.
+  useEffect(() => {
+    if (autoStartOcr && selectedVehicle) {
+      handleScanReceipt();
+    }
+  }, []);
+
   const handleSave = async () => {
     if (!selectedVehicle) {
       Alert.alert('Erro', 'Selecione um veículo ativo antes de abastecer.');

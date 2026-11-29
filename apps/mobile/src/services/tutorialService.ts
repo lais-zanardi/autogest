@@ -44,7 +44,7 @@ export const ONBOARDING_TOUR_STEPS: OnboardingTourStep[] = [
     targetElementId: 'tour-target-first-refuel',
     title: '2. Primeiro Abastecimento',
     description:
-      'Use o botão central (+) ou o formulário de abastecimento para informar litros, valor e hodômetro e apurar seu consumo em km/l.',
+      'Toque no botão central (+) e escolha "Novo abastecimento" para informar litros, valor e hodômetro e apurar seu consumo em km/l.',
     ctaLabel: 'Próximo: Dashboard →',
   },
   {

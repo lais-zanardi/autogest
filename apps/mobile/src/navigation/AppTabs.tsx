@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
@@ -7,6 +7,7 @@ import { DashboardScreen } from '../screens/DashboardScreen';
 import { GarageScreen } from '../screens/GarageScreen';
 import { ReportsScreen } from '../screens/ReportsScreen';
 import { CoachMarkProvider, CoachMarkTarget } from '../components/CoachMarkTour';
+import { QuickActionsHost } from '../components/QuickActionsHost';
 import { useTheme } from '../theme';
 import { Icon } from '../components/Icon';
 
@@ -22,6 +23,7 @@ const DummyActionScreen: React.FC = () => null;
 export const AppTabs: React.FC = () => {
   const { colors } = useTheme();
   const navigation = useNavigation<any>();
+  const [quickActionsVisible, setQuickActionsVisible] = useState(false);
 
   const handleNavigateTourStep = (screen: 'Garage' | 'NewFuelingModal' | 'Dashboard') => {
     try {
@@ -74,10 +76,10 @@ export const AppTabs: React.FC = () => {
                 <CoachMarkTarget targetId="tour-target-first-refuel">
                   <TouchableOpacity
                     style={[styles.fabButton, { backgroundColor: colors.lime }]}
-                    onPress={() => navigation.navigate('NewFuelingModal')}
+                    onPress={() => setQuickActionsVisible(true)}
                     activeOpacity={0.85}
                     accessibilityRole="button"
-                    accessibilityLabel="Novo abastecimento"
+                    accessibilityLabel="Ações rápidas: registrar abastecimento, despesa, manutenção ou hodômetro"
                   >
                     <Icon name="Plus" size={24} color={colors.black} strokeWidth={2.5} />
                   </TouchableOpacity>
@@ -103,6 +105,7 @@ export const AppTabs: React.FC = () => {
           }}
         />
       </Tab.Navigator>
+      <QuickActionsHost visible={quickActionsVisible} onClose={() => setQuickActionsVisible(false)} />
     </CoachMarkProvider>
   );
 };
