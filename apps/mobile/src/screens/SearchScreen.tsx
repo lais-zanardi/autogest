@@ -195,7 +195,6 @@ export const SearchScreen: React.FC<SearchScreenProps> = ({ onClose, onSelectRec
   }, [filters, availableTags]);
 
   const renderItem = ({ item }: { item: UnifiedRecord }) => {
-    const shortId = obterIdCurto(item.id);
     const itemTags = tagsMap[item.id] || [];
 
     const iconName =

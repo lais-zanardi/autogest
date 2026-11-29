@@ -7,7 +7,6 @@ import {
   SafeAreaView,
   TouchableOpacity,
   ActivityIndicator,
-  TextInput,
 } from 'react-native';
 import { FuelType } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';

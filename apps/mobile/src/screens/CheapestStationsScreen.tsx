@@ -7,7 +7,6 @@ import {
   SafeAreaView,
   TouchableOpacity,
   ActivityIndicator,
-  TextInput,
   Linking,
   Alert,
 } from 'react-native';
