@@ -36,7 +36,7 @@ export const QuickActionsSheet: React.FC<QuickActionsSheetProps> = ({
           {hasSelectedVehicle && vehicleLabel ? vehicleLabel : 'Nenhum veículo selecionado'}
         </Text>
 
-        {!hasSelectedVehicle && (
+        {!hasSelectedVehicle ? (
           <View style={styles.emptyBox}>
             <Text style={styles.emptyText}>
               Cadastre ou selecione um veículo para registrar abastecimentos, despesas e manutenções.
@@ -47,37 +47,35 @@ export const QuickActionsSheet: React.FC<QuickActionsSheetProps> = ({
               activeOpacity={0.8}
               accessibilityRole="button"
             >
-              <Text style={styles.emptyBtnText}>Ir para Veículo</Text>
+              <Text style={styles.emptyBtnText}>Cadastrar meu primeiro veículo</Text>
             </TouchableOpacity>
           </View>
+        ) : (
+          <View style={styles.list}>
+            {actions.map((action, index) => (
+              <TouchableOpacity
+                key={action.id}
+                style={[styles.row, index === 0 && styles.rowFirst]}
+                onPress={() => onSelect(action.id)}
+                activeOpacity={0.75}
+                accessibilityRole="button"
+                accessibilityLabel={action.title}
+                accessibilityHint={action.subtitle}
+              >
+                <View style={styles.iconCircle}>
+                  <Icon name={action.icon} size={18} color={colors.lime} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text style={styles.rowTitle}>{action.title}</Text>
+                  <Text style={styles.rowSubtitle} numberOfLines={1}>
+                    {action.subtitle}
+                  </Text>
+                </View>
+                <Icon name="ChevronRight" size={16} color={colors.textMuted} />
+              </TouchableOpacity>
+            ))}
+          </View>
         )}
-
-        <View style={styles.list}>
-          {actions.map((action, index) => (
-            <TouchableOpacity
-              key={action.id}
-              style={[styles.row, index === 0 && styles.rowFirst, action.disabled && styles.rowDisabled]}
-              onPress={() => onSelect(action.id)}
-              disabled={action.disabled}
-              activeOpacity={0.75}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: action.disabled }}
-              accessibilityLabel={action.title}
-              accessibilityHint={action.subtitle}
-            >
-              <View style={styles.iconCircle}>
-                <Icon name={action.icon} size={18} color={colors.lime} />
-              </View>
-              <View style={styles.rowText}>
-                <Text style={styles.rowTitle}>{action.title}</Text>
-                <Text style={styles.rowSubtitle} numberOfLines={1}>
-                  {action.subtitle}
-                </Text>
-              </View>
-              <Icon name="ChevronRight" size={16} color={colors.textMuted} />
-            </TouchableOpacity>
-          ))}
-        </View>
       </View>
     </Modal>
   );

@@ -10,114 +10,37 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Trip, EfficiencyGoal } from '@autogest/shared-types';
 import { useAppStore } from '../store/useAppStore';
 import { VehicleService } from '../services/vehicleService';
-import { MaintenanceService } from '../services/maintenanceService';
-import { TireAndFluidService } from '../services/tireAndFluidService';
 import { DashboardIndicatorsService } from '../services/dashboardIndicators';
+import { TripService } from '../services/tripService';
+import { EfficiencyGoalRepository } from '../repositories/EfficiencyGoalRepository';
 import {
   VehicleHeaderSelector,
   UpdateOdometerModal,
   ExpenseFormModal,
-  FixedCostFormModal,
-  MaintenanceFormModal,
-  MaintenanceHistoryCard,
-  MaintenanceAlertsCard,
-  MaintenanceRuleModal,
-  UsageAndCostIndicatorsCard,
-  TireAndFluidModal,
-  TireAndFluidCard,
-  TireFluidTab,
   CoachMarkTarget,
-  ConfirmModal,
-  BudgetCard,
-  BudgetModal,
 } from '../components';
 import { Card, SectionLabel } from '../components/ui';
 import { SettingsHeaderButton } from '../components/SettingsHeaderButton';
-import { EfficiencyGoalCard } from '../components/EfficiencyGoalCard';
+import { Icon } from '../components/Icon';
 import { formatCurrency, formatKml, formatKm, formatNumber } from '../utils/formatters';
 import { colors, spacing, radius, typography } from '../theme';
-import { Icon } from '../components/Icon';
-import { Maintenance, TireRecord, FluidRecord, Trip, EfficiencyGoal, GoalStatusResult, EcoTip } from '@autogest/shared-types';
-import { TripService } from '../services/tripService';
-import { EfficiencyGoalRepository } from '../repositories/EfficiencyGoalRepository';
-import { RefuelRepository } from '../repositories/RefuelRepository';
-import { statusDaMeta, perfilDeRodagem, recomendar } from '../services/efficiencyGoalService';
-import catalogJson from '../assets/eco_tips_catalog.json';
 
+/**
+ * Tela "Início" — resumo calmo e de alto sinal do veículo selecionado.
+ * Detalhes financeiros/consumo vivem em Análises; ficha/manutenção vivem em Garagem.
+ */
 export const DashboardScreen: React.FC = () => {
-  const { user, selectedVehicle, dashboardIndicators, isLoadingDashboard, dataVersion } = useAppStore();
+  const { selectedVehicle, dashboardIndicators, isLoadingDashboard, dataVersion, bumpDataVersion } =
+    useAppStore();
   const navigation = useNavigation<any>();
+
   const [odometerModalVisible, setOdometerModalVisible] = useState(false);
   const [expenseModalVisible, setExpenseModalVisible] = useState(false);
-  const [fixedCostModalVisible, setFixedCostModalVisible] = useState(false);
-  const [maintenanceModalVisible, setMaintenanceModalVisible] = useState(false);
-  const [maintenanceToEdit, setMaintenanceToEdit] = useState<Maintenance | null>(null);
-  const [maintenanceToDelete, setMaintenanceToDelete] = useState<Maintenance | null>(null);
-  const [refreshMaintTrigger, setRefreshMaintTrigger] = useState(0);
-  const [rulesModalVisible, setRulesModalVisible] = useState(false);
-  const [refreshAlertsTrigger, setRefreshAlertsTrigger] = useState(0);
-  const [budgetModalVisible, setBudgetModalVisible] = useState(false);
-  const [refreshBudgetTrigger, setRefreshBudgetTrigger] = useState(0);
-  const [tireFluidModalVisible, setTireFluidModalVisible] = useState(false);
-  const [tireFluidTab, setTireFluidTab] = useState<TireFluidTab>('pneu');
-  const [tireToEdit, setTireToEdit] = useState<TireRecord | null>(null);
-  const [fluidToEdit, setFluidToEdit] = useState<FluidRecord | null>(null);
-  const [tireToDelete, setTireToDelete] = useState<TireRecord | null>(null);
-  const [fluidToDelete, setFluidToDelete] = useState<FluidRecord | null>(null);
-  const [refreshTireFluidTrigger, setRefreshTireFluidTrigger] = useState(0);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
   const [efficiencyGoal, setEfficiencyGoal] = useState<EfficiencyGoal | null>(null);
-  const [goalStatus, setGoalStatus] = useState<GoalStatusResult>({
-    progresso: 0,
-    situacao: 'sem_dados',
-    percentual: 0,
-  });
-  const [topEcoTip, setTopEcoTip] = useState<EcoTip | undefined>(undefined);
-
-  // Registros criados pelas ações rápidas do FAB (fora desta tela) disparam recarga dos cards
-  useEffect(() => {
-    if (dataVersion > 0) {
-      setRefreshMaintTrigger(prev => prev + 1);
-      setRefreshAlertsTrigger(prev => prev + 1);
-    }
-  }, [dataVersion]);
-
-  useEffect(() => {
-    if (selectedVehicle?.id) {
-      const loadGoalData = async () => {
-        try {
-          const g = await EfficiencyGoalRepository.findByVehicle(selectedVehicle.id);
-          setEfficiencyGoal(g);
-          const refuels = await RefuelRepository.listByVehicle(selectedVehicle.id);
-          const profile = perfilDeRodagem(refuels, g?.targetKml);
-          const st = statusDaMeta(profile.consumoMedioKml, g?.targetKml);
-          setGoalStatus(st);
-          const catalog = (catalogJson as any)?.dicas || [];
-          const tips = recomendar(profile, catalog);
-          setTopEcoTip(tips[0]);
-        } catch (e) {
-          console.error('Erro ao carregar meta de eficiência no dashboard:', e);
-        }
-      };
-      loadGoalData();
-    } else {
-      setEfficiencyGoal(null);
-      setGoalStatus({ progresso: 0, situacao: 'sem_dados', percentual: 0 });
-      setTopEcoTip(undefined);
-    }
-  }, [selectedVehicle?.id, refreshAlertsTrigger, refreshMaintTrigger]);
-
-  useEffect(() => {
-    if (selectedVehicle?.id) {
-      TripService.obterViagemAtiva(selectedVehicle.id)
-        .then(setActiveTrip)
-        .catch(() => setActiveTrip(null));
-    } else {
-      setActiveTrip(null);
-    }
-  }, [selectedVehicle?.id]);
 
   useEffect(() => {
     VehicleService.listVehicles();
@@ -131,14 +54,28 @@ export const DashboardScreen: React.FC = () => {
     };
   }, []);
 
-  // US13.3 & US10.5: Recalcula indicadores globais e reavalia regras preventivas ao abrir / alternar veículo
   useEffect(() => {
-    if (selectedVehicle?.id) {
-      DashboardIndicatorsService.refreshForVehicle(selectedVehicle.id).catch(() => {});
+    if (!selectedVehicle?.id) {
+      setActiveTrip(null);
+      setEfficiencyGoal(null);
+      return;
     }
-  }, [selectedVehicle?.id, refreshAlertsTrigger, refreshMaintTrigger]);
+
+    DashboardIndicatorsService.refreshForVehicle(selectedVehicle.id).catch(() => {});
+    TripService.obterViagemAtiva(selectedVehicle.id)
+      .then(setActiveTrip)
+      .catch(() => setActiveTrip(null));
+    EfficiencyGoalRepository.findByVehicle(selectedVehicle.id)
+      .then(setEfficiencyGoal)
+      .catch(() => setEfficiencyGoal(null));
+  }, [selectedVehicle?.id, dataVersion]);
 
   const nextMaint = dashboardIndicators?.nextMaintenance || null;
+  const currentOdometer =
+    dashboardIndicators?.totalMileageKm ||
+    selectedVehicle?.currentOdometer ||
+    selectedVehicle?.initialOdometer ||
+    0;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -146,52 +83,44 @@ export const DashboardScreen: React.FC = () => {
       <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
         {/* Cabeçalho: seletor do veículo ativo + Ajustes */}
         <View style={styles.header}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
+          <View style={styles.headerRow}>
+            <View style={{ flex: 1, marginRight: spacing.sm }}>
+              <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
+            </View>
             <SettingsHeaderButton />
           </View>
         </View>
 
-        {/* US07.3: Banner de Viagem Ativa no Topo do Dashboard */}
+        {/* Banner de Viagem Ativa (visível apenas quando há viagem em andamento) */}
         {activeTrip && (
           <TouchableOpacity
-            style={{
-              backgroundColor: colors.surfaceRaised,
-              borderColor: colors.lime,
-              borderWidth: 1.5,
-              borderRadius: 12,
-              padding: 12,
-              marginBottom: 12,
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
+            style={styles.tripBanner}
             onPress={() => navigation.navigate('TripModal')}
             activeOpacity={0.8}
             accessibilityLabel="Ver viagem em andamento"
           >
             <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+              <View style={styles.tripHeaderRow}>
                 <Icon name="Navigation" size={14} color={colors.lime} />
-                <Text style={{ ...typography.caption, color: colors.lime, fontWeight: '700' }}>
+                <Text style={[typography.caption, { color: colors.lime, fontWeight: '700' }]}>
                   VIAGEM EM ANDAMENTO
                 </Text>
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                <Text style={{ ...typography.bodyBold, color: colors.textPrimary }}>
+              <View style={styles.tripRouteRow}>
+                <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
                   {activeTrip.origin}
                 </Text>
                 <Icon name="ArrowRight" size={12} color={colors.textSecondary} />
-                <Text style={{ ...typography.bodyBold, color: colors.textPrimary }}>
+                <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
                   {activeTrip.destination}
                 </Text>
               </View>
-              <Text style={{ ...typography.caption, color: colors.textSecondary }}>
-                Km inicial: {activeTrip.startOdometer} km
+              <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                Km inicial: {formatKm(activeTrip.startOdometer)}
               </Text>
             </View>
-            <View style={{ backgroundColor: colors.lime, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 }}>
-              <Text style={{ color: colors.black, fontWeight: '700', fontSize: 11 }}>Ver Viagem</Text>
+            <View style={styles.tripActionPill}>
+              <Text style={styles.tripActionText}>Ver</Text>
             </View>
           </TouchableOpacity>
         )}
@@ -208,25 +137,21 @@ export const DashboardScreen: React.FC = () => {
             </TouchableOpacity>
           </View>
         ) : isLoadingDashboard && !dashboardIndicators ? (
-          /* US13.4: Estado de Carregamento do Dashboard */
           <View style={styles.loadingCard} accessibilityLabel="Carregando indicadores do painel">
             <ActivityIndicator size="large" color={colors.lime} />
-            <Text style={styles.loadingTitle}>Calculando indicadores em tempo real...</Text>
+            <Text style={styles.loadingTitle}>Calculando indicadores...</Text>
             <Text style={styles.loadingDesc}>
               Consolidando gastos do mês, consumo médio, autonomia e alertas preventivos.
             </Text>
           </View>
         ) : (
           <>
-            {/* US13.4: Banner de Estado Vazio (sem lançamentos registrados para o veículo) */}
             {dashboardIndicators && !dashboardIndicators.hasData && (
               <View style={styles.noDataBanner} accessibilityLabel="Veículo sem registros">
-                <Text style={styles.noDataEyebrow}>PAINEL SEM LANÇAMENTOS</Text>
+                <Text style={styles.noDataEyebrow}>PRIMEIROS PASSOS</Text>
                 <Text style={styles.noDataTitle}>Comece a registrar os dados do veículo</Text>
                 <Text style={styles.noDataDesc}>
                   Ainda não há abastecimentos, despesas ou manutenções para {selectedVehicle.model}.
-                  Registre seu primeiro lançamento para calcular consumo médio, custo/km e autonomia
-                  projetada em tempo real.
                 </Text>
                 <View style={styles.noDataActions}>
                   <TouchableOpacity
@@ -247,36 +172,40 @@ export const DashboardScreen: React.FC = () => {
               </View>
             )}
 
-            {/* US13.1, US13.2 & US13.4: Cartões Consolidados de Indicadores do Dashboard */}
+            {/* 1. Rendimento + Meta → Análises › Consumo */}
             <CoachMarkTarget targetId="tour-target-dashboard-metrics">
-              {/* Card de destaque (variante highlight) com o consumo médio */}
               <TouchableOpacity
-                onPress={() => navigation.navigate('ConsumptionModal')}
+                onPress={() => navigation.navigate('Reports', { initialTab: 'consumo' })}
                 activeOpacity={0.85}
-                accessibilityLabel="Ver gráfico e média móvel de consumo"
-                style={{ marginBottom: 12 }}
+                accessibilityLabel="Ver análise de consumo"
+                style={{ marginBottom: spacing.md }}
               >
                 <Card variant="highlight">
-                  <SectionLabel label="RENDIMENTO" style={{ marginVertical: 0, marginBottom: 4 }} />
-                  <Text style={[typography.caption, { color: colors.textSecondary }]}>Consumo Médio</Text>
-                  <Text style={[typography.title, { color: colors.lime, fontSize: 24, marginVertical: 4 }]}>
+                  <View style={styles.rowBetween}>
+                    <SectionLabel label="RENDIMENTO" style={{ marginVertical: 0 }} />
+                    {efficiencyGoal?.targetKml ? (
+                      <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                        Meta: {formatKml(efficiencyGoal.targetKml)}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text style={[typography.title, { color: colors.lime, fontSize: 28, marginVertical: 4 }]}>
                     {formatKml(dashboardIndicators?.averageConsumptionKml)}
                   </Text>
                   <Text style={[typography.caption, { color: colors.textMuted }]}>
-                    Toque para ver histórico e média móvel →
+                    Consumo médio • Ver histórico e metas →
                   </Text>
                 </Card>
               </TouchableOpacity>
 
-              {/* Métricas em grade 2x2 com Card simples */}
+              {/* 2. Grade Financeira 2×2 */}
               <View style={styles.grid}>
-                {/* 1. Gasto Total do Mês */}
                 <TouchableOpacity
-                  style={{ width: '48%', marginBottom: 12 }}
-                  onPress={() => navigation.navigate('Reports')}
+                  style={styles.gridItem}
+                  onPress={() => navigation.navigate('Reports', { initialTab: 'financeiro' })}
                   activeOpacity={0.85}
                 >
-                  <Card style={{ minHeight: 110, justifyContent: 'space-between' }}>
+                  <Card style={styles.metricCard}>
                     <View>
                       <SectionLabel label="FINANCEIRO" style={{ marginVertical: 0, marginBottom: 2 }} />
                       <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -292,13 +221,12 @@ export const DashboardScreen: React.FC = () => {
                   </Card>
                 </TouchableOpacity>
 
-                {/* 2. Custo Médio / Km */}
                 <TouchableOpacity
-                  style={{ width: '48%', marginBottom: 12 }}
-                  onPress={() => navigation.navigate('Reports')}
+                  style={styles.gridItem}
+                  onPress={() => navigation.navigate('Reports', { initialTab: 'financeiro' })}
                   activeOpacity={0.85}
                 >
-                  <Card style={{ minHeight: 110, justifyContent: 'space-between' }}>
+                  <Card style={styles.metricCard}>
                     <View>
                       <SectionLabel label="EFICIÊNCIA" style={{ marginVertical: 0, marginBottom: 2 }} />
                       <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -306,23 +234,29 @@ export const DashboardScreen: React.FC = () => {
                       </Text>
                     </View>
                     <Text style={[typography.heading, { color: colors.textPrimary, marginVertical: 4 }]} numberOfLines={1}>
-                      {dashboardIndicators && dashboardIndicators.averageCostPerKm !== null && dashboardIndicators.averageCostPerKm > 0
+                      {dashboardIndicators &&
+                      dashboardIndicators.averageCostPerKm !== null &&
+                      dashboardIndicators.averageCostPerKm > 0
                         ? `${formatCurrency(dashboardIndicators.averageCostPerKm)}/km`
                         : '-- /km'}
                     </Text>
                     <Text style={[typography.caption, { color: colors.textMuted, fontSize: 10 }]} numberOfLines={1}>
-                      {dashboardIndicators && dashboardIndicators.averageCostPerKm !== null && dashboardIndicators.averageCostPerKm > 0
+                      {dashboardIndicators &&
+                      dashboardIndicators.averageCostPerKm !== null &&
+                      dashboardIndicators.averageCostPerKm > 0
                         ? 'Variáveis + fixos'
                         : 'sem km no período'}
                     </Text>
                   </Card>
                 </TouchableOpacity>
 
-                {/* 3. Autonomia Projetada */}
-                <View style={{ width: '48%', marginBottom: 12 }}>
-                  <Card style={{ minHeight: 110, justifyContent: 'space-between' }}>
+                <View style={styles.gridItem}>
+                  <Card style={styles.metricCard}>
                     <View>
-                      <SectionLabel label={`TANQUE (${formatNumber(selectedVehicle.tankCapacityL)} L)`} style={{ marginVertical: 0, marginBottom: 2 }} />
+                      <SectionLabel
+                        label={`TANQUE (${formatNumber(selectedVehicle.tankCapacityL)} L)`}
+                        style={{ marginVertical: 0, marginBottom: 2 }}
+                      />
                       <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
                         Autonomia Projetada
                       </Text>
@@ -336,13 +270,12 @@ export const DashboardScreen: React.FC = () => {
                   </Card>
                 </View>
 
-                {/* 4. Quilometragem Total */}
                 <TouchableOpacity
-                  style={{ width: '48%', marginBottom: 12 }}
+                  style={styles.gridItem}
                   onPress={() => setOdometerModalVisible(true)}
                   activeOpacity={0.85}
                 >
-                  <Card style={{ minHeight: 110, justifyContent: 'space-between' }}>
+                  <Card style={styles.metricCard}>
                     <View>
                       <SectionLabel label="HODÔMETRO" style={{ marginVertical: 0, marginBottom: 2 }} />
                       <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
@@ -350,12 +283,7 @@ export const DashboardScreen: React.FC = () => {
                       </Text>
                     </View>
                     <Text style={[typography.heading, { color: colors.textPrimary, marginVertical: 4 }]} numberOfLines={1}>
-                      {formatKm(
-                        dashboardIndicators?.totalMileageKm ||
-                        selectedVehicle.currentOdometer ||
-                        selectedVehicle.initialOdometer ||
-                        0
-                      )}
+                      {formatKm(currentOdometer)}
                     </Text>
                     <Text style={[typography.caption, { color: colors.textMuted, fontSize: 10 }]} numberOfLines={1}>
                       Atualizar km →
@@ -365,312 +293,97 @@ export const DashboardScreen: React.FC = () => {
               </View>
             </CoachMarkTarget>
 
-            <View style={styles.detailsCard}>
-              <View style={styles.detailsHeader}>
-                <Text style={styles.detailsTitle}>Ficha do Veículo Ativo</Text>
-                <View style={styles.detailsHeaderActions}>
-                  <TouchableOpacity
-                    style={[styles.actionHeaderBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                    onPress={() => setExpenseModalVisible(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Icon name="Receipt" size={13} color={colors.textSecondary} />
-                    <Text style={styles.actionHeaderBtnText}>Despesa</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionHeaderBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                    onPress={() => setFixedCostModalVisible(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Icon name="Pin" size={13} color={colors.textSecondary} />
-                    <Text style={styles.actionHeaderBtnText}>Fixo</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionHeaderBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                    onPress={() => {
-                      setMaintenanceToEdit(null);
-                      setMaintenanceModalVisible(true);
-                    }}
-                    activeOpacity={0.7}
-                  >
-                    <Icon name="Wrench" size={13} color={colors.textSecondary} />
-                    <Text style={styles.actionHeaderBtnText}>Manutenção</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.actionHeaderBtn, { flexDirection: 'row', alignItems: 'center', gap: 4 }]}
-                    onPress={() => setOdometerModalVisible(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Icon name="Gauge" size={13} color={colors.textSecondary} />
-                    <Text style={styles.actionHeaderBtnText}>Atualizar km</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-              <View style={styles.detailsGrid}>
-                <View style={styles.detailCol}>
-                  <Text style={styles.detailLabel}>Ano</Text>
-                  <Text style={styles.detailValue}>{selectedVehicle.year}</Text>
-                </View>
-                <View style={styles.detailCol}>
-                  <Text style={styles.detailLabel}>Capacidade Tanque</Text>
-                  <Text style={styles.detailValue}>{formatNumber(selectedVehicle.tankCapacityL)} L</Text>
-                </View>
-                <View style={styles.detailCol}>
-                  <Text style={styles.detailLabel}>Combustível Pref.</Text>
-                  <Text style={styles.detailValue}>{selectedVehicle.preferredFuel}</Text>
-                </View>
-                <View style={styles.detailCol}>
-                  <Text style={styles.detailLabel}>Odômetro Atual</Text>
-                  <Text style={styles.detailValue}>
-                    {formatKm(
-                      dashboardIndicators?.totalMileageKm ||
-                      selectedVehicle.currentOdometer ||
-                      selectedVehicle.initialOdometer ||
-                      0
-                    )}
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {selectedVehicle.fipeValue ? (
-              <TouchableOpacity
-                style={styles.fipeBox}
-                onPress={() => navigation.navigate('VehicleMarketValueModal')}
-                activeOpacity={0.8}
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Icon name="TrendingDown" size={14} color={colors.lime} />
-                    <Text style={styles.fipeTitle}>Cotação de Mercado (Tabela FIPE)</Text>
-                  </View>
-                  <Text style={{ color: colors.lime, fontSize: 12 }}>Histórico ›</Text>
-                </View>
-                <Text style={styles.fipeValue}>{formatCurrency(selectedVehicle.fipeValue)}</Text>
-              </TouchableOpacity>
-            ) : null}
-
-            {/* US08.6: Cartão de Metas de Eficiência e Dicas */}
-            <EfficiencyGoalCard
-              goal={efficiencyGoal}
-              status={goalStatus}
-              averageKml={dashboardIndicators?.averageConsumptionKml || null}
-              topTip={topEcoTip}
-              onPressManage={() => navigation.navigate('EfficiencyGoalsModal')}
-            />
-
-            {/* Seção própria: Combustível e postos (preço na região, postos mais baratos, alertas e mapa) */}
+            {/* 3. Próxima Manutenção → Garagem › Manutenção */}
             <TouchableOpacity
-              onPress={() => navigation.navigate('FuelMarketModal')}
+              onPress={() => navigation.navigate('Garage', { initialTab: 'manutencao' })}
               activeOpacity={0.85}
               accessibilityRole="button"
-              accessibilityLabel="Abrir combustível e postos"
-              style={{ marginBottom: 12 }}
+              accessibilityLabel="Ver manutenção do veículo"
+              style={{ marginBottom: spacing.md }}
             >
               <Card>
-                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                    <View
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        backgroundColor: colors.limeDim,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <Icon name="Fuel" size={18} color={colors.lime} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <SectionLabel label="COMBUSTÍVEL E POSTOS" style={{ marginVertical: 0, marginBottom: 2 }} />
-                      <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
-                        Preço na região e postos próximos
-                      </Text>
-                      <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
-                        Média ANP, postos mais baratos e alertas de preço
-                      </Text>
-                    </View>
+                <View style={styles.actionCardRow}>
+                  <View style={styles.iconCircle}>
+                    <Icon
+                      name="Wrench"
+                      size={18}
+                      color={nextMaint?.status === 'vencido' ? colors.error : colors.lime}
+                    />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SectionLabel label="PRÓXIMA MANUTENÇÃO" style={{ marginVertical: 0, marginBottom: 2 }} />
+                    {nextMaint ? (
+                      <>
+                        <Text style={[typography.bodyBold, { color: colors.textPrimary }]} numberOfLines={1}>
+                          {nextMaint.serviceName}
+                        </Text>
+                        <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+                          {nextMaint.status === 'vencido'
+                            ? 'Revisão em atraso'
+                            : nextMaint.remainingKm !== null && nextMaint.remainingKm !== undefined
+                              ? `Faltam ${formatKm(Math.max(0, nextMaint.remainingKm))}`
+                              : nextMaint.remainingDays !== null && nextMaint.remainingDays !== undefined
+                                ? `Faltam ${Math.max(0, nextMaint.remainingDays)} dias`
+                                : 'Acompanhar preventiva'}
+                        </Text>
+                      </>
+                    ) : (
+                      <>
+                        <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                          Manutenções e preventivas
+                        </Text>
+                        <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+                          Agendamentos, pneus, fluidos e oficinas
+                        </Text>
+                      </>
+                    )}
                   </View>
                   <Icon name="ChevronRight" size={18} color={colors.textMuted} />
                 </View>
               </Card>
             </TouchableOpacity>
 
-            {/* Cartão de Teto Orçamentário Mensal (US15.6) */}
-            <BudgetCard
-              vehicle={selectedVehicle}
-              onConfigurePress={() => setBudgetModalVisible(true)}
-              refreshTrigger={
-                refreshBudgetTrigger +
-                refreshAlertsTrigger +
-                refreshMaintTrigger +
-                (dashboardIndicators?.monthTotalSpent || 0)
-              }
-            />
-
-            {/* Indicadores de Uso (km/dia, semana, mês) e Custo/Km Detalhado (US24.1, US24.2, US24.3) */}
-            <UsageAndCostIndicatorsCard
-              vehicle={selectedVehicle}
-              refreshTrigger={
-                refreshAlertsTrigger +
-                refreshMaintTrigger +
-                (dashboardIndicators?.monthTotalSpent || 0)
-              }
-            />
-
-            {/* Alertas Preventivos e Próximas Revisões (US10.6) */}
-            <MaintenanceAlertsCard
-              vehicle={selectedVehicle}
-              onOpenRulesPress={() => setRulesModalVisible(true)}
-              onRegisterMaintenancePress={() => {
-                setMaintenanceToEdit(null);
-                setMaintenanceModalVisible(true);
-              }}
-              refreshTrigger={refreshAlertsTrigger + refreshMaintTrigger}
-            />
-
-            {/* Controle de Pneus e Fluidos (US11.2, US11.3, US11.4) */}
-            <TireAndFluidCard
-              vehicle={selectedVehicle}
-              onAddNewPress={tab => {
-                setTireToEdit(null);
-                setFluidToEdit(null);
-                setTireFluidTab(tab);
-                setTireFluidModalVisible(true);
-              }}
-              onEditTirePress={record => {
-                setFluidToEdit(null);
-                setTireToEdit(record);
-                setTireFluidModalVisible(true);
-              }}
-              onDeleteTirePress={record => setTireToDelete(record)}
-              onEditFluidPress={record => {
-                setTireToEdit(null);
-                setFluidToEdit(record);
-                setTireFluidModalVisible(true);
-              }}
-              onDeleteFluidPress={record => setFluidToDelete(record)}
-              refreshTrigger={refreshTireFluidTrigger + refreshAlertsTrigger}
-            />
-
-            {/* Histórico e Ações de Manutenção (US09.7) */}
-            <MaintenanceHistoryCard
-              vehicle={selectedVehicle}
-              onAddNewPress={() => {
-                setMaintenanceToEdit(null);
-                setMaintenanceModalVisible(true);
-              }}
-              onEditPress={m => {
-                setMaintenanceToEdit(m);
-                setMaintenanceModalVisible(true);
-              }}
-              onDeletePress={m => setMaintenanceToDelete(m)}
-              refreshTrigger={refreshMaintTrigger}
-            />
-
-            <TireAndFluidModal
-              visible={tireFluidModalVisible}
-              vehicle={selectedVehicle}
-              initialTab={tireFluidTab}
-              tireToEdit={tireToEdit}
-              fluidToEdit={fluidToEdit}
-              onClose={() => setTireFluidModalVisible(false)}
-              onSuccess={() => {
-                setRefreshTireFluidTrigger(prev => prev + 1);
-                setRefreshAlertsTrigger(prev => prev + 1);
-              }}
-            />
-
-            <ConfirmModal
-              visible={!!tireToDelete}
-              title="Excluir Registro de Pneu"
-              message="Deseja realmente excluir este registro de pneu? Esta ação ocultará o registro do histórico."
-              onConfirm={async () => {
-                if (tireToDelete) {
-                  await TireAndFluidService.deleteTireRecord(tireToDelete.id);
-                  setTireToDelete(null);
-                  setRefreshTireFluidTrigger(prev => prev + 1);
-                  setRefreshAlertsTrigger(prev => prev + 1);
-                }
-              }}
-              onCancel={() => setTireToDelete(null)}
-            />
-
-            <ConfirmModal
-              visible={!!fluidToDelete}
-              title="Excluir Registro de Fluido"
-              message="Deseja realmente excluir este registro de fluido? Esta ação ocultará o registro do histórico."
-              onConfirm={async () => {
-                if (fluidToDelete) {
-                  await TireAndFluidService.deleteFluidRecord(fluidToDelete.id);
-                  setFluidToDelete(null);
-                  setRefreshTireFluidTrigger(prev => prev + 1);
-                  setRefreshAlertsTrigger(prev => prev + 1);
-                }
-              }}
-              onCancel={() => setFluidToDelete(null)}
-            />
+            {/* 4. Combustível e Postos */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('FuelMarketModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir combustível e postos"
+            >
+              <Card>
+                <View style={styles.actionCardRow}>
+                  <View style={styles.iconCircle}>
+                    <Icon name="Fuel" size={18} color={colors.lime} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <SectionLabel label="COMBUSTÍVEL E POSTOS" style={{ marginVertical: 0, marginBottom: 2 }} />
+                    <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                      Preço na região e postos próximos
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]} numberOfLines={1}>
+                      Média ANP, postos mais baratos e alertas de preço
+                    </Text>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
 
             <UpdateOdometerModal
               visible={odometerModalVisible}
               vehicle={selectedVehicle}
               onClose={() => setOdometerModalVisible(false)}
-              onSuccess={() => setRefreshAlertsTrigger(prev => prev + 1)}
+              onSuccess={() => {
+                VehicleService.listVehicles();
+                bumpDataVersion();
+              }}
             />
 
             <ExpenseFormModal
               visible={expenseModalVisible}
               vehicle={selectedVehicle}
               onClose={() => setExpenseModalVisible(false)}
-              onSuccess={() => setRefreshAlertsTrigger(prev => prev + 1)}
-            />
-
-            <FixedCostFormModal
-              visible={fixedCostModalVisible}
-              vehicle={selectedVehicle}
-              onClose={() => setFixedCostModalVisible(false)}
-              onSuccess={() => setRefreshAlertsTrigger(prev => prev + 1)}
-            />
-
-            <MaintenanceFormModal
-              visible={maintenanceModalVisible}
-              vehicle={selectedVehicle}
-              maintenanceToEdit={maintenanceToEdit}
-              onClose={() => setMaintenanceModalVisible(false)}
-              onSuccess={() => {
-                setRefreshMaintTrigger(prev => prev + 1);
-                setRefreshAlertsTrigger(prev => prev + 1);
-              }}
-            />
-
-            <MaintenanceRuleModal
-              visible={rulesModalVisible}
-              vehicle={selectedVehicle}
-              onClose={() => setRulesModalVisible(false)}
-              onSuccess={() => setRefreshAlertsTrigger(prev => prev + 1)}
-            />
-
-            <BudgetModal
-              visible={budgetModalVisible}
-              vehicle={selectedVehicle}
-              onClose={() => setBudgetModalVisible(false)}
-              onSuccess={() => setRefreshBudgetTrigger(prev => prev + 1)}
-            />
-
-            <ConfirmModal
-              visible={!!maintenanceToDelete}
-              title="Excluir Manutenção"
-              message="Deseja realmente excluir este registro de manutenção? Esta ação ocultará o registro do histórico."
-              onConfirm={async () => {
-                if (maintenanceToDelete) {
-                  await MaintenanceService.deleteMaintenance(maintenanceToDelete.id);
-                  setMaintenanceToDelete(null);
-                  setRefreshMaintTrigger(prev => prev + 1);
-                  setRefreshAlertsTrigger(prev => prev + 1);
-                }
-              }}
-              onCancel={() => setMaintenanceToDelete(null)}
+              onSuccess={() => bumpDataVersion()}
             />
           </>
         )}
@@ -680,30 +393,32 @@ export const DashboardScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: colors.background,
+  safeArea: { flex: 1, backgroundColor: colors.background },
+  container: { flex: 1, backgroundColor: colors.background },
+  scrollContent: { padding: spacing.md, paddingBottom: 96 },
+  header: { marginBottom: spacing.md },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tripBanner: {
+    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.lime,
+    borderWidth: 1.5,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
+  tripHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  tripRouteRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
+  tripActionPill: {
+    backgroundColor: colors.lime,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
   },
-  scrollContent: {
-    padding: spacing.md,
-    paddingBottom: 80,
-  },
-  header: {
-    marginBottom: spacing.lg,
-  },
-  greeting: {
-    ...typography.h1,
-    color: colors.textPrimary,
-  },
-  vehicleSubtitle: {
-    ...typography.caption,
-    color: colors.lime,
-    marginTop: 4,
-  },
+  tripActionText: { color: colors.black, fontWeight: '700', fontSize: 11 },
   loadingCard: {
     backgroundColor: colors.card,
     borderRadius: radius.card,
@@ -719,11 +434,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.xs,
   },
-  loadingDesc: {
-    ...typography.caption,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
+  loadingDesc: { ...typography.caption, color: colors.textSecondary, textAlign: 'center' },
   noDataBanner: {
     backgroundColor: colors.surfaceRaised,
     borderRadius: radius.card,
@@ -738,32 +449,21 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginBottom: 4,
   },
-  noDataTitle: {
-    ...typography.h3,
-    color: colors.textPrimary,
-    marginBottom: 4,
-  },
+  noDataTitle: { ...typography.h3, color: colors.textPrimary, marginBottom: 4 },
   noDataDesc: {
     ...typography.caption,
     color: colors.textSecondary,
     lineHeight: 18,
     marginBottom: spacing.md,
   },
-  noDataActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
+  noDataActions: { flexDirection: 'row', gap: spacing.sm },
   noDataPrimaryBtn: {
     backgroundColor: colors.lime,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: radius.sm,
   },
-  noDataPrimaryBtnText: {
-    ...typography.captionBold,
-    color: colors.black,
-    fontWeight: '700',
-  },
+  noDataPrimaryBtnText: { ...typography.captionBold, color: colors.black, fontWeight: '700' },
   noDataSecondaryBtn: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -772,150 +472,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radius.sm,
   },
-  noDataSecondaryBtnText: {
-    ...typography.captionBold,
-    color: colors.textPrimary,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  card: {
-    width: '48%',
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-  },
-  cardHighlight: {
-    borderColor: 'rgba(198, 255, 77, 0.35)',
-  },
-  cardAlertOverdue: {
-    borderColor: 'rgba(224, 90, 90, 0.45)',
-  },
-  cardAlertUpcoming: {
-    borderColor: 'rgba(245, 200, 66, 0.4)',
-  },
-  cardEyebrow: {
-    ...typography.sectionLabel,
-    color: colors.textMuted,
-    fontSize: 9,
-    marginBottom: 2,
-  },
-  cardLabel: {
-    ...typography.caption,
-    color: colors.textSecondary,
-  },
-  cardValue: {
-    ...typography.h2,
-    color: colors.lime,
-    marginTop: 6,
-  },
-  cardValueWhite: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginTop: 6,
-  },
-  cardMaintValue: {
-    ...typography.h3,
-    marginTop: 6,
-  },
-  cardSubtext: {
-    ...typography.caption,
-    color: colors.textMuted,
-    fontSize: 10,
-    marginTop: 4,
-  },
-  detailsCard: {
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  detailsHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  noDataSecondaryBtnText: { ...typography.captionBold, color: colors.textPrimary },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
+  gridItem: { width: '48%' },
+  metricCard: { minHeight: 110, justifyContent: 'space-between' },
+  actionCardRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: colors.limeDim,
     alignItems: 'center',
-    marginBottom: spacing.sm,
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  detailsHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  detailsTitle: {
-    ...typography.captionBold,
-    color: colors.textPrimary,
-  },
-  actionHeaderBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  actionHeaderBtnText: {
-    ...typography.captionBold,
-    color: colors.textSecondary,
-    fontSize: 11,
-  },
-  updateOdoBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-    borderRadius: radius.sm,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderSubtle,
-  },
-  updateOdoBtnText: {
-    ...typography.captionBold,
-    color: colors.lime,
-    fontSize: 11,
-  },
-  detailsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  detailCol: {
-    flex: 1,
-    minWidth: '45%',
-  },
-  detailLabel: {
-    ...typography.caption,
-    color: colors.textMuted,
-    fontSize: 11,
-  },
-  detailValue: {
-    ...typography.captionBold,
-    color: colors.textPrimary,
-    marginTop: 2,
-  },
-  fipeBox: {
-    backgroundColor: colors.card,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: spacing.md,
-  },
-  fipeTitle: {
-    ...typography.captionBold,
-    color: colors.amber,
-  },
-  fipeValue: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginTop: 6,
+    justifyContent: 'center',
   },
   emptyCard: {
     backgroundColor: colors.card,
@@ -924,28 +492,20 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.xl,
     alignItems: 'center',
-    marginVertical: spacing.lg,
+    marginTop: spacing.lg,
   },
-  emptyTitle: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: spacing.xs,
-  },
+  emptyTitle: { ...typography.h2, color: colors.textPrimary, marginBottom: spacing.xs },
   emptyDesc: {
     ...typography.body,
     color: colors.textSecondary,
     textAlign: 'center',
     marginBottom: spacing.lg,
-    lineHeight: 22,
   },
   emptyBtn: {
     backgroundColor: colors.lime,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
   },
-  emptyBtnText: {
-    ...typography.bodyBold,
-    color: colors.black,
-  },
+  emptyBtnText: { ...typography.bodyBold, color: colors.black },
 });
