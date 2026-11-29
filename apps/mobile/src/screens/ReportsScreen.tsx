@@ -9,12 +9,25 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
-import { Expense, FixedCost, Tag } from '@autogest/shared-types';
+import {
+  Expense,
+  FixedCost,
+  Tag,
+  Refuel,
+  EfficiencyGoal,
+  GoalStatusResult,
+  EcoTip,
+} from '@autogest/shared-types';
 import { useAppStore } from '../store/useAppStore';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
+import { AnalysisTabKey, MainTabParamList } from '../navigation/types';
 import { ExpenseService } from '../services/expenseService';
 import { FixedCostService } from '../services/fixedCostService';
 import { TagService } from '../services/tagService';
+import { RefuelRepository } from '../repositories/RefuelRepository';
+import { EfficiencyGoalRepository } from '../repositories/EfficiencyGoalRepository';
+import { statusDaMeta, perfilDeRodagem, recomendar } from '../services/efficiencyGoalService';
+import catalogJson from '../assets/eco_tips_catalog.json';
 import {
   obterDetalhamentoGastosDoPeriodo,
   GastosDetalhadosPeriodo,
@@ -26,10 +39,15 @@ import {
   VehicleHeaderSelector,
   UsageAndCostIndicatorsCard,
   ExpenseCategoryChartCard,
+  BudgetCard,
+  BudgetModal,
+  ConsumptionChartCard,
 } from '../components';
+import { EfficiencyGoalCard } from '../components/EfficiencyGoalCard';
+import { SettingsHeaderButton } from '../components/SettingsHeaderButton';
 import { formatCurrency } from '../utils/formatters';
 import { Icon, IconName } from '../components/Icon';
-import { Card, ListRow, SectionLabel } from '../components/ui';
+import { Card } from '../components/ui';
 import { colors, spacing, radius, typography } from '../theme';
 
 const MONTH_NAMES = [
@@ -48,8 +66,19 @@ const MONTH_NAMES = [
 ];
 
 export const ReportsScreen: React.FC = () => {
-  const { selectedVehicle, dataVersion } = useAppStore();
+  const { selectedVehicle, dashboardIndicators, dataVersion } = useAppStore();
   const navigation = useNavigation<any>();
+  const route = useRoute<RouteProp<MainTabParamList, 'Reports'>>();
+
+  const [activeTab, setActiveTab] = useState<AnalysisTabKey>(
+    route.params?.initialTab || 'financeiro',
+  );
+
+  useEffect(() => {
+    if (route.params?.initialTab) {
+      setActiveTab(route.params.initialTab);
+    }
+  }, [route.params?.initialTab]);
 
   const currentDate = new Date();
   const [selectedYear, setSelectedYear] = useState(currentDate.getFullYear());
@@ -61,6 +90,18 @@ export const ReportsScreen: React.FC = () => {
   const [fixedCostsMonthlyTotal, setFixedCostsMonthlyTotal] = useState<number>(0);
   const [breakdown, setBreakdown] = useState<GastosDetalhadosPeriodo | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Estado da aba Consumo + Orçamento
+  const [vehicleRefuels, setVehicleRefuels] = useState<Refuel[]>([]);
+  const [efficiencyGoal, setEfficiencyGoal] = useState<EfficiencyGoal | null>(null);
+  const [goalStatus, setGoalStatus] = useState<GoalStatusResult>({
+    progresso: 0,
+    situacao: 'sem_dados',
+    percentual: 0,
+  });
+  const [topEcoTip, setTopEcoTip] = useState<EcoTip | undefined>(undefined);
+  const [budgetModalVisible, setBudgetModalVisible] = useState(false);
+  const [refreshBudgetTrigger, setRefreshBudgetTrigger] = useState(0);
 
   // Modais de criação / edição / exclusão de Despesas
   const [formModalVisible, setFormModalVisible] = useState(false);
@@ -125,6 +166,30 @@ export const ReportsScreen: React.FC = () => {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  useEffect(() => {
+    if (!selectedVehicle?.id) {
+      setVehicleRefuels([]);
+      setEfficiencyGoal(null);
+      setGoalStatus({ progresso: 0, situacao: 'sem_dados', percentual: 0 });
+      setTopEcoTip(undefined);
+      return;
+    }
+
+    Promise.all([
+      RefuelRepository.listByVehicle(selectedVehicle.id),
+      EfficiencyGoalRepository.findByVehicle(selectedVehicle.id),
+    ])
+      .then(([refuels, g]) => {
+        setVehicleRefuels(refuels);
+        setEfficiencyGoal(g);
+        const profile = perfilDeRodagem(refuels, g?.targetKml);
+        setGoalStatus(statusDaMeta(profile.consumoMedioKml, g?.targetKml));
+        const catalog = (catalogJson as any)?.dicas || [];
+        setTopEcoTip(recomendar(profile, catalog)[0]);
+      })
+      .catch(() => {});
+  }, [selectedVehicle?.id, dataVersion]);
 
   const handlePrevMonth = () => {
     if (selectedMonth === 1) {
@@ -219,20 +284,18 @@ export const ReportsScreen: React.FC = () => {
     <SafeAreaView style={styles.safeArea}>
       <StatusBar barStyle="light-content" backgroundColor={colors.background} />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-        {/* Seletor de Veículo Ativo */}
-        <VehicleHeaderSelector />
+        {/* Cabeçalho: seletor de veículo + Ajustes */}
+        <View style={styles.topActionsRow}>
+          <View style={{ flex: 1, marginRight: spacing.sm }}>
+            <VehicleHeaderSelector compact onAddNewPress={() => navigation.navigate('Garage')} />
+          </View>
+          <SettingsHeaderButton />
+        </View>
 
-        {/* Cabeçalho */}
         <View style={styles.header}>
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'flex-start',
-            }}
-          >
+          <View style={styles.headerTitleRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>CONSUMO E FINANCEIRO</Text>
+              <Text style={styles.eyebrow}>DESEMPENHO E CUSTOS</Text>
               <Text style={styles.title}>Análises</Text>
             </View>
             <TouchableOpacity
@@ -246,88 +309,184 @@ export const ReportsScreen: React.FC = () => {
               <Text style={styles.exportReportBtnText}>Exportar</Text>
             </TouchableOpacity>
           </View>
-          <Text style={styles.subtitle}>
-            {selectedVehicle
-              ? `${selectedVehicle.model} • ${selectedVehicle.plate}`
-              : 'Selecione um veículo ativo'}
-          </Text>
         </View>
 
-        {/* Atalhos de análise (consumo e ferramentas) — casa canônica das análises do usuário */}
-        <SectionLabel label="CONSUMO" />
-        <Card style={styles.shortcutGroup}>
-          <ListRow
-            title="Análise de consumo"
-            subtitle="Média móvel e histórico de km/l"
-            icon="TrendingUp"
-            onPress={() => navigation.navigate('ConsumptionModal')}
-            isFirst
-          />
-          <ListRow
-            title="Metas de eficiência"
-            subtitle="Meta de consumo e dicas"
-            icon="Target"
-            onPress={() => navigation.navigate('EfficiencyGoalsModal')}
-          />
-          <ListRow
-            title="Perfil de condução"
-            subtitle="Autoavaliação e correlação com o consumo"
-            icon="Gauge"
-            onPress={() => navigation.navigate('DrivingProfileModal')}
-          />
-        </Card>
+        {/* Segmented Control: Financeiro | Consumo | Simuladores */}
+        <View style={styles.segmentedControl}>
+          {(
+            [
+              { key: 'financeiro', label: 'Financeiro' },
+              { key: 'consumo', label: 'Consumo' },
+              { key: 'simuladores', label: 'Simuladores' },
+            ] as Array<{ key: AnalysisTabKey; label: string }>
+          ).map(tab => {
+            const active = activeTab === tab.key;
+            return (
+              <TouchableOpacity
+                key={tab.key}
+                style={[styles.segmentBtn, active && styles.segmentBtnActive]}
+                onPress={() => setActiveTab(tab.key)}
+                activeOpacity={0.8}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.segmentBtnText, active && styles.segmentBtnTextActive]}>
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-        <SectionLabel label="FERRAMENTAS" />
-        <Card style={styles.shortcutGroup}>
-          <ListRow
-            title="Simulador"
-            subtitle="Etanol × gasolina, economia e viagem"
-            icon="Calculator"
-            onPress={() => navigation.navigate('SimulatorModal')}
-            isFirst
-          />
-          <ListRow
-            title="Comparar"
-            subtitle="Combustíveis e veículos"
-            icon="BarChart2"
-            onPress={() => navigation.navigate('ComparisonModal')}
-          />
-        </Card>
+        {activeTab === 'simuladores' ? (
+          <View style={{ gap: spacing.md }}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('SimulatorModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Card>
+                <View style={styles.toolCardRow}>
+                  <View style={styles.toolIconCircle}>
+                    <Icon name="Calculator" size={20} color={colors.lime} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                      Simulador de Combustível e Viagem
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+                      Compare etanol × gasolina, economia mensal e custo estimado de trajeto
+                    </Text>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
 
-        <SectionLabel label="FINANCEIRO" />
-
-        {/* Barra de Navegação de Mês */}
-        <View style={styles.monthNavigator}>
-          <TouchableOpacity
-            onPress={handlePrevMonth}
-            style={styles.monthNavBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.monthNavBtnText}>◀</Text>
-          </TouchableOpacity>
-          <View style={styles.monthDisplay}>
-            <Text style={styles.monthDisplayText}>
-              {MONTH_NAMES[selectedMonth - 1]} / {selectedYear}
-            </Text>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ComparisonModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Card>
+                <View style={styles.toolCardRow}>
+                  <View style={styles.toolIconCircle}>
+                    <Icon name="BarChart2" size={20} color={colors.lime} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                      Comparativo de Custos e Consumo
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary, marginTop: 2 }]}>
+                      Compare rendimento e custo por km entre combustíveis ou entre seus veículos
+                    </Text>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity
-            onPress={handleNextMonth}
-            style={styles.monthNavBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.monthNavBtnText}>▶</Text>
-          </TouchableOpacity>
-        </View>
-
-        {!selectedVehicle ? (
+        ) : !selectedVehicle ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyTitle}>Nenhum veículo selecionado</Text>
             <Text style={styles.emptySubtitle}>
-              Selecione um veículo no topo para gerenciar suas despesas e relatórios mensais.
+              Selecione um veículo no topo para acompanhar análises de consumo e gastos.
             </Text>
+          </View>
+        ) : activeTab === 'consumo' ? (
+          <View style={{ gap: spacing.md }}>
+            <ConsumptionChartCard refuels={vehicleRefuels} />
+
+            <EfficiencyGoalCard
+              goal={efficiencyGoal}
+              status={goalStatus}
+              averageKml={dashboardIndicators?.averageConsumptionKml || null}
+              topTip={topEcoTip}
+              onPressManage={() => navigation.navigate('EfficiencyGoalsModal')}
+            />
+
+            <TouchableOpacity
+              onPress={() => navigation.navigate('DrivingProfileModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Card>
+                <View style={styles.toolCardRow}>
+                  <View style={styles.toolIconCircle}>
+                    <Icon name="Gauge" size={18} color={colors.lime} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                      Perfil de condução
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                      Autoavaliação e correlação com o rendimento
+                    </Text>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ConsumptionModal')}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+            >
+              <Card>
+                <View style={styles.toolCardRow}>
+                  <View style={styles.toolIconCircle}>
+                    <Icon name="TrendingUp" size={18} color={colors.lime} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[typography.bodyBold, { color: colors.textPrimary }]}>
+                      Histórico completo de consumo
+                    </Text>
+                    <Text style={[typography.caption, { color: colors.textSecondary }]}>
+                      Média móvel detalhada por abastecimento
+                    </Text>
+                  </View>
+                  <Icon name="ChevronRight" size={18} color={colors.textMuted} />
+                </View>
+              </Card>
+            </TouchableOpacity>
           </View>
         ) : (
           <>
+            {/* Barra de Navegação de Mês */}
+            <View style={styles.monthNavigator}>
+              <TouchableOpacity
+                onPress={handlePrevMonth}
+                style={styles.monthNavBtn}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.monthNavBtnText}>◀</Text>
+              </TouchableOpacity>
+              <View style={styles.monthDisplay}>
+                <Text style={styles.monthDisplayText}>
+                  {MONTH_NAMES[selectedMonth - 1]} / {selectedYear}
+                </Text>
+              </View>
+              <TouchableOpacity
+                onPress={handleNextMonth}
+                style={styles.monthNavBtn}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.monthNavBtnText}>▶</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Teto Orçamentário Mensal */}
+            <BudgetCard
+              vehicle={selectedVehicle}
+              onConfigurePress={() => setBudgetModalVisible(true)}
+              refreshTrigger={
+                refreshBudgetTrigger +
+                expenses.length +
+                (breakdown?.total || 0) +
+                fixedCostsMonthlyTotal
+              }
+            />
             {/* Card de Indicadores de Uso e Custo (US24.1, US24.2, US24.3 e US23.3) */}
             <UsageAndCostIndicatorsCard
               vehicle={selectedVehicle}
@@ -590,6 +749,16 @@ export const ReportsScreen: React.FC = () => {
             )}
           </>
         )}
+
+        {/* Modal de Orçamento Mensal */}
+        {selectedVehicle ? (
+          <BudgetModal
+            visible={budgetModalVisible}
+            vehicle={selectedVehicle}
+            onClose={() => setBudgetModalVisible(false)}
+            onSuccess={() => setRefreshBudgetTrigger(prev => prev + 1)}
+          />
+        ) : null}
 
         {/* Modal de Formulário de Despesa (US22.2) */}
         <ExpenseFormModal
@@ -952,5 +1121,56 @@ const styles = StyleSheet.create({
     padding: 0,
     marginBottom: spacing.sm,
     overflow: 'hidden',
+  },
+  topActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  segmentedControl: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: 4,
+    marginBottom: spacing.md,
+    gap: 4,
+  },
+  segmentBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: radius.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentBtnActive: {
+    backgroundColor: colors.lime,
+  },
+  segmentBtnText: {
+    ...typography.captionBold,
+    color: colors.textSecondary,
+  },
+  segmentBtnTextActive: {
+    color: colors.black,
+  },
+  toolCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  toolIconCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.limeDim,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
