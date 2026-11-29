@@ -14,6 +14,7 @@ import { useAppStore } from '../store/useAppStore';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { dateBRToIso, maskDateBR } from '../utils/dateInput';
 import {
   ReportExportService,
   ReportType,
@@ -61,8 +62,8 @@ export const ReportExportScreen: React.FC<ReportExportScreenProps> = ({ onClose 
   const getActivePeriod = () => {
     if (periodOption === 'personalizado') {
       return {
-        de: customDe || '2026-01-01',
-        ate: customAte || new Date().toISOString().split('T')[0],
+        de: dateBRToIso(customDe) || '2026-01-01',
+        ate: dateBRToIso(customAte) || new Date().toISOString().split('T')[0],
       };
     }
     return ReportExportService.calcularPeriodo(periodOption);
@@ -268,23 +269,27 @@ export const ReportExportScreen: React.FC<ReportExportScreenProps> = ({ onClose 
           {periodOption === 'personalizado' ? (
             <View style={styles.customDateContainer}>
               <View style={styles.dateCol}>
-                <Text style={styles.dateLabel}>Data Inicial (AAAA-MM-DD)</Text>
+                <Text style={styles.dateLabel}>Data Inicial (DD/MM/AAAA)</Text>
                 <TextInput
                   style={styles.dateInput}
                   value={customDe}
-                  onChangeText={setCustomDe}
-                  placeholder="2026-01-01"
+                  onChangeText={t => setCustomDe(maskDateBR(t))}
+                  placeholder="DD/MM/AAAA"
                   placeholderTextColor={colors.textSecondary}
+                  keyboardType="number-pad"
+                  maxLength={10}
                 />
               </View>
               <View style={styles.dateCol}>
-                <Text style={styles.dateLabel}>Data Final (AAAA-MM-DD)</Text>
+                <Text style={styles.dateLabel}>Data Final (DD/MM/AAAA)</Text>
                 <TextInput
                   style={styles.dateInput}
                   value={customAte}
-                  onChangeText={setCustomAte}
-                  placeholder="2026-05-31"
+                  onChangeText={t => setCustomAte(maskDateBR(t))}
+                  placeholder="DD/MM/AAAA"
                   placeholderTextColor={colors.textSecondary}
+                  keyboardType="number-pad"
+                  maxLength={10}
                 />
               </View>
             </View>

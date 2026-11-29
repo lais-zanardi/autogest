@@ -20,6 +20,7 @@ import {
 import { MaintenanceScheduleService } from '../services/maintenanceScheduleService';
 import { colors, spacing, radius, typography } from '../theme';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { dateBRToIso, isoToDateBR, maskDateBR } from '../utils/dateInput';
 import { Icon, IconName } from './Icon';
 
 interface MaintenanceScheduleFormModalProps {
@@ -67,12 +68,12 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
       setIsSubmitting(false);
 
       if (scheduleToEdit) {
-        setDate(scheduleToEdit.date);
+        setDate(isoToDateBR(scheduleToEdit.date));
         setReminderTime(scheduleToEdit.reminderTime || '09:00');
         setServiceType(scheduleToEdit.serviceType);
         setDescription(scheduleToEdit.description || '');
       } else {
-        setDate(initialDate || new Date().toISOString().split('T')[0]);
+        setDate(isoToDateBR(initialDate || new Date().toISOString()));
         setReminderTime('09:00');
         setServiceType('troca_oleo');
         setDescription('');
@@ -87,8 +88,9 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
     }
 
     const newErrors: Record<string, string> = {};
-    if (!date.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date.trim())) {
-      newErrors.date = 'Data no formato AAAA-MM-DD é obrigatória.';
+    const isoDate = dateBRToIso(date);
+    if (!isoDate) {
+      newErrors.date = 'Informe uma data válida no formato DD/MM/AAAA.';
     }
 
     if (!reminderTime.trim() || !/^\d{2}:\d{2}$/.test(reminderTime.trim())) {
@@ -108,7 +110,7 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
     try {
       if (isEditing && scheduleToEdit) {
         const updated = await MaintenanceScheduleService.editarAgendamento(scheduleToEdit.id, {
-          date: date.trim(),
+          date: isoDate!,
           reminderTime: reminderTime.trim(),
           serviceType,
           description: description.trim(),
@@ -119,7 +121,7 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
       } else {
         const created = await MaintenanceScheduleService.criarAgendamento({
           vehicleId: vehicle.id,
-          date: date.trim(),
+          date: isoDate!,
           reminderTime: reminderTime.trim(),
           serviceType,
           description: description.trim(),
@@ -242,13 +244,15 @@ export const MaintenanceScheduleFormModal: React.FC<MaintenanceScheduleFormModal
             {/* Date & Reminder Time */}
             <View style={styles.row}>
               <View style={[styles.field, { flex: 1, marginRight: spacing.sm }]}>
-                <Text style={styles.label}>Data (AAAA-MM-DD) *</Text>
+                <Text style={styles.label}>Data (DD/MM/AAAA) *</Text>
                 <TextInput
                   style={[styles.input, errors.date ? styles.inputError : null]}
                   value={date}
-                  onChangeText={setDate}
-                  placeholder="2026-12-10"
+                  onChangeText={t => setDate(maskDateBR(t))}
+                  placeholder="DD/MM/AAAA"
                   placeholderTextColor={colors.textSecondary}
+                  keyboardType="number-pad"
+                  maxLength={10}
                 />
                 {errors.date && <Text style={styles.errorText}>{errors.date}</Text>}
               </View>

@@ -13,6 +13,7 @@ import {
 import { SearchFilters, RecordType, RouteType, Tag } from '@autogest/shared-types';
 import { useTheme, typography } from '../theme';
 import { Icon } from './Icon';
+import { dateBRToIso, isoToDateBR, maskDateBR } from '../utils/dateInput';
 import { theme as tokens } from '../theme/tokens';
 
 interface AdvancedFilterModalProps {
@@ -35,8 +36,8 @@ export const AdvancedFilterModal: React.FC<AdvancedFilterModalProps> = ({
   const { colors } = useTheme();
 
   // Estados locais do modal
-  const [dataInicio, setDataInicio] = useState(filters.dataInicio || '');
-  const [dataFim, setDataFim] = useState(filters.dataFim || '');
+  const [dataInicio, setDataInicio] = useState(isoToDateBR(filters.dataInicio));
+  const [dataFim, setDataFim] = useState(isoToDateBR(filters.dataFim));
   const [recordType, setRecordType] = useState<RecordType | 'todos'>(filters.recordType || 'todos');
   const [valorMin, setValorMin] = useState(
     filters.valorMin !== undefined && filters.valorMin !== null ? String(filters.valorMin) : '',
@@ -58,8 +59,8 @@ export const AdvancedFilterModal: React.FC<AdvancedFilterModalProps> = ({
   const handleApply = () => {
     onApply({
       ...filters,
-      dataInicio: dataInicio.trim() || null,
-      dataFim: dataFim.trim() || null,
+      dataInicio: dateBRToIso(dataInicio),
+      dataFim: dateBRToIso(dataFim),
       recordType,
       valorMin: valorMin.trim() ? Number(valorMin.replace(',', '.')) : null,
       valorMax: valorMax.trim() ? Number(valorMax.replace(',', '.')) : null,
@@ -142,27 +143,31 @@ export const AdvancedFilterModal: React.FC<AdvancedFilterModalProps> = ({
             </View>
 
             {/* Período */}
-            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>PERÍODO (AAAA-MM-DD)</Text>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>PERÍODO (DD/MM/AAAA)</Text>
             <View style={styles.inputRow}>
               <TextInput
                 style={[
                   styles.input,
                   { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary },
                 ]}
-                placeholder="Data Inicial"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor={colors.textSecondary}
+                keyboardType="number-pad"
+                maxLength={10}
                 value={dataInicio}
-                onChangeText={setDataInicio}
+                onChangeText={t => setDataInicio(maskDateBR(t))}
               />
               <TextInput
                 style={[
                   styles.input,
                   { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary },
                 ]}
-                placeholder="Data Final"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor={colors.textSecondary}
+                keyboardType="number-pad"
+                maxLength={10}
                 value={dataFim}
-                onChangeText={setDataFim}
+                onChangeText={t => setDataFim(maskDateBR(t))}
               />
             </View>
 

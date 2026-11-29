@@ -25,6 +25,7 @@ import { colors, spacing, radius, typography } from '../theme';
 import { theme as tokens } from '../theme/tokens';
 import { Icon } from './Icon';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { dateBRToIso, isoToDateBR, maskDateBR } from '../utils/dateInput';
 import { TagSelector } from './TagSelector';
 import { TagService } from '../services/tagService';
 
@@ -68,8 +69,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
       if (expenseToEdit) {
         setCategory(expenseToEdit.category);
         setAmount(expenseToEdit.amount ? String(expenseToEdit.amount).replace('.', ',') : '');
-        const d = new Date(expenseToEdit.date);
-        setDate(d.toISOString().split('T')[0]);
+        setDate(isoToDateBR(expenseToEdit.date));
         setDescription(expenseToEdit.description || '');
         setSubtipoViagem(expenseToEdit.subtipoViagem || (expenseToEdit as any).subtipo_viagem || 'outros');
         setLinkToTrip(!!expenseToEdit.tripId);
@@ -79,7 +79,7 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
       } else {
         setCategory('Lavagem');
         setAmount('');
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(isoToDateBR(new Date().toISOString()));
         setDescription('');
         setSelectedTagIds([]);
         setSubtipoViagem('outros');
@@ -111,11 +111,17 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
     if (!vehicle) return;
     setSubmitError(null);
 
+    const isoDate = dateBRToIso(date);
+    if (!isoDate) {
+      setErrors(prev => ({ ...prev, date: 'Informe uma data válida no formato DD/MM/AAAA.' }));
+      return;
+    }
+
     const validation = validateExpenseForm({
       vehicleId: vehicle.id,
       category,
       amount,
-      date,
+      date: isoDate,
       description,
     });
 
@@ -326,16 +332,18 @@ export const ExpenseFormModal: React.FC<ExpenseFormModalProps> = ({
 
             {/* Data */}
             <View style={styles.fieldGroup}>
-              <Text style={styles.label}>Data *</Text>
+              <Text style={styles.label}>Data (DD/MM/AAAA) *</Text>
               <TextInput
                 style={[styles.input, !!errors.date && styles.inputError]}
                 value={date}
                 onChangeText={t => {
-                  setDate(t);
+                  setDate(maskDateBR(t));
                   if (errors.date) setErrors(prev => ({ ...prev, date: '' }));
                 }}
-                placeholder="AAAA-MM-DD"
+                placeholder="DD/MM/AAAA"
                 placeholderTextColor={colors.textMuted}
+                keyboardType="number-pad"
+                maxLength={10}
                 editable={!isSubmitting}
               />
               {errors.date && <Text style={styles.errorText}>{errors.date}</Text>}

@@ -22,6 +22,7 @@ import {
 import { TireAndFluidService } from '../services/tireAndFluidService';
 import { colors, spacing, radius, typography } from '../theme';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { dateBRToIso, isoToDateBR, maskDateBR } from '../utils/dateInput';
 import { Icon } from './Icon';
 
 export type TireFluidTab = 'pneu' | 'fluido';
@@ -70,7 +71,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
 
     if (tireToEdit) {
       setActiveTab('pneu');
-      setDate(tireToEdit.date.split('T')[0]);
+      setDate(isoToDateBR(tireToEdit.date));
       setKm(String(tireToEdit.km));
       setTireType(tireToEdit.type);
       setPressurePsi(String(tireToEdit.pressurePsi));
@@ -81,14 +82,13 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
       );
     } else if (fluidToEdit) {
       setActiveTab('fluido');
-      setDate(fluidToEdit.date.split('T')[0]);
+      setDate(isoToDateBR(fluidToEdit.date));
       setKm(String(fluidToEdit.km));
       setFluidType(fluidToEdit.fluidType);
       setFluidLevel(fluidToEdit.level || 'normal');
     } else {
       setActiveTab(initialTab);
-      const today = new Date().toISOString().split('T')[0];
-      setDate(today);
+      setDate(isoToDateBR(new Date().toISOString()));
       setKm(vehicle ? String(vehicle.currentOdometer || vehicle.initialOdometer || '') : '');
       setTireType('calibragem');
       setPressurePsi('32');
@@ -104,6 +104,12 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
     setSaving(true);
 
     try {
+      const isoDate = dateBRToIso(date);
+      if (!isoDate) {
+        setErrorMsg('Informe uma data válida no formato DD/MM/AAAA.');
+        setSaving(false);
+        return;
+      }
       const parsedKm = Number(km.replace(/\./g, '').replace(',', '.'));
       if (activeTab === 'pneu') {
         const parsedPsi = Number(pressurePsi.replace(',', '.'));
@@ -111,7 +117,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
 
         if (isEditingTire && tireToEdit) {
           await TireAndFluidService.updateTireRecord(tireToEdit.id, {
-            date,
+            date: isoDate,
             km: parsedKm,
             type: tireType,
             pressurePsi: parsedPsi,
@@ -120,7 +126,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
         } else {
           await TireAndFluidService.createTireRecord({
             vehicleId: vehicle.id,
-            date,
+            date: isoDate,
             km: parsedKm,
             type: tireType,
             pressurePsi: parsedPsi,
@@ -131,7 +137,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
         if (isEditingFluid && fluidToEdit) {
           await TireAndFluidService.updateFluidRecord(fluidToEdit.id, {
             fluidType,
-            date,
+            date: isoDate,
             km: parsedKm,
             level: fluidLevel,
           });
@@ -139,7 +145,7 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
           await TireAndFluidService.createFluidRecord({
             vehicleId: vehicle.id,
             fluidType,
-            date,
+            date: isoDate,
             km: parsedKm,
             level: fluidLevel,
           });
@@ -319,13 +325,15 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
                     />
                   </View>
                   <View style={styles.col}>
-                    <Text style={styles.label}>Data (AAAA-MM-DD) *</Text>
+                    <Text style={styles.label}>Data (DD/MM/AAAA) *</Text>
                     <TextInput
                       style={styles.input}
                       value={date}
-                      onChangeText={setDate}
-                      placeholder="2026-06-15"
+                      onChangeText={t => setDate(maskDateBR(t))}
+                      placeholder="DD/MM/AAAA"
                       placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      maxLength={10}
                     />
                   </View>
                 </View>
@@ -422,13 +430,15 @@ export const TireAndFluidModal: React.FC<TireAndFluidModalProps> = ({
                     />
                   </View>
                   <View style={styles.col}>
-                    <Text style={styles.label}>Data (AAAA-MM-DD) *</Text>
+                    <Text style={styles.label}>Data (DD/MM/AAAA) *</Text>
                     <TextInput
                       style={styles.input}
                       value={date}
-                      onChangeText={setDate}
-                      placeholder="2026-06-15"
+                      onChangeText={t => setDate(maskDateBR(t))}
+                      placeholder="DD/MM/AAAA"
                       placeholderTextColor={colors.textMuted}
+                      keyboardType="number-pad"
+                      maxLength={10}
                     />
                   </View>
                 </View>

@@ -22,6 +22,7 @@ import { FixedCostService } from '../services/fixedCostService';
 import { resolverIntervaloPeriodo } from '../services/usageAndCostIndicators';
 import { InteractivePieChart, InteractiveBarChart } from './charts/InteractiveCharts';
 import { formatCurrency } from '../utils/formatters';
+import { dateBRToIso, maskDateBR } from '../utils/dateInput';
 import { colors, spacing, radius, typography } from '../theme';
 
 export type CategoryChartMode = 'setores' | 'barras';
@@ -71,8 +72,8 @@ export const ExpenseCategoryChartCard: React.FC<ExpenseCategoryChartCardProps> =
       };
     }
     return resolverIntervaloPeriodo(selectedPreset, new Date(), {
-      inicio: customStart,
-      fim: customEnd,
+      inicio: dateBRToIso(customStart) || customStart,
+      fim: dateBRToIso(customEnd) || customEnd,
     });
   }, [selectedPreset, externalRange, customStart, customEnd]);
 
@@ -201,25 +202,27 @@ export const ExpenseCategoryChartCard: React.FC<ExpenseCategoryChartCardProps> =
       {selectedPreset === 'personalizado' && (
         <View style={styles.customPeriodBox}>
           <View style={styles.customDateCol}>
-            <Text style={styles.customDateLabel}>Início (AAAA-MM-DD)</Text>
+            <Text style={styles.customDateLabel}>Início (DD/MM/AAAA)</Text>
             <TextInput
               style={styles.customDateInput}
               value={customStart}
-              onChangeText={setCustomStart}
-              placeholder="2026-05-01"
+              onChangeText={t => setCustomStart(maskDateBR(t))}
+              placeholder="DD/MM/AAAA"
               placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
               maxLength={10}
               accessibilityLabel="Data inicial do período personalizado"
             />
           </View>
           <View style={styles.customDateCol}>
-            <Text style={styles.customDateLabel}>Fim (AAAA-MM-DD)</Text>
+            <Text style={styles.customDateLabel}>Fim (DD/MM/AAAA)</Text>
             <TextInput
               style={styles.customDateInput}
               value={customEnd}
-              onChangeText={setCustomEnd}
-              placeholder="2026-05-31"
+              onChangeText={t => setCustomEnd(maskDateBR(t))}
+              placeholder="DD/MM/AAAA"
               placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
               maxLength={10}
               accessibilityLabel="Data final do período personalizado"
             />

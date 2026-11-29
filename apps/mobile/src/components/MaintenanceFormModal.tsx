@@ -32,6 +32,7 @@ import { TagService } from '../services/tagService';
 import { validarNota, LIMITE_MAXIMO_NOTA } from '../services/routeContextService';
 import { Icon, IconName } from './Icon';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
+import { dateBRToIso, isoToDateBR, maskDateBR } from '../utils/dateInput';
 
 interface MaintenanceFormModalProps {
   visible: boolean;
@@ -92,7 +93,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
       setIsSubmitting(false);
 
       if (maintenanceToEdit) {
-        setDate(maintenanceToEdit.date);
+        setDate(isoToDateBR(maintenanceToEdit.date));
         setKm(String(maintenanceToEdit.odometer));
         setType(maintenanceToEdit.type);
         setServiceType(maintenanceToEdit.serviceType);
@@ -115,7 +116,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
           .then(tags => setSelectedTagIds(tags.map(t => t.id)))
           .catch(() => setSelectedTagIds([]));
       } else if (scheduleToComplete) {
-        setDate(scheduleToComplete.date);
+        setDate(isoToDateBR(scheduleToComplete.date));
         setKm(vehicle?.currentOdometer ? String(vehicle.currentOdometer) : '');
         setType('preventiva');
         setServiceType(scheduleToComplete.serviceType);
@@ -130,7 +131,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
         setSelectedTagIds([]);
         setAttachments([]);
       } else {
-        setDate(new Date().toISOString().split('T')[0]);
+        setDate(isoToDateBR(new Date().toISOString()));
         setKm(vehicle?.currentOdometer ? String(vehicle.currentOdometer) : '');
         setType('preventiva');
         setServiceType('troca_oleo');
@@ -193,7 +194,8 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
     }
 
     const newErrors: Record<string, string> = {};
-    if (!date.trim()) newErrors.date = 'Data é obrigatória.';
+    const isoDate = dateBRToIso(date);
+    if (!isoDate) newErrors.date = 'Informe uma data válida no formato DD/MM/AAAA.';
     if (!km.trim()) newErrors.km = 'Quilometragem é obrigatória.';
     if (!amount.trim()) newErrors.amount = 'Valor é obrigatório.';
     if (!description.trim()) newErrors.description = 'Descrição é obrigatória.';
@@ -227,7 +229,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
 
       if (isEditing && maintenanceToEdit) {
         const updated = await MaintenanceService.updateMaintenance(maintenanceToEdit.id, {
-          date: date.trim(),
+          date: isoDate!,
           odometer: numericKm,
           type,
           serviceType,
@@ -251,7 +253,7 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
       } else {
         const created = await MaintenanceService.createMaintenance({
           vehicleId: vehicle.id,
-          date: date.trim(),
+          date: isoDate!,
           odometer: numericKm,
           type,
           serviceType,
@@ -400,13 +402,15 @@ export const MaintenanceFormModal: React.FC<MaintenanceFormModalProps> = ({
               </View>
 
               <View style={styles.halfCol}>
-                <Text style={styles.fieldLabel}>DATA (AAAA-MM-DD) *</Text>
+                <Text style={styles.fieldLabel}>DATA (DD/MM/AAAA) *</Text>
                 <TextInput
                   style={[styles.input, errors.date ? styles.inputError : null]}
                   value={date}
-                  onChangeText={setDate}
-                  placeholder="2026-05-10"
+                  onChangeText={t => setDate(maskDateBR(t))}
+                  placeholder="DD/MM/AAAA"
                   placeholderTextColor={colors.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={10}
                 />
                 {errors.date && <Text style={styles.errorText}>{errors.date}</Text>}
               </View>
