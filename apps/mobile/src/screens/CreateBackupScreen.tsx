@@ -93,9 +93,7 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
     }
 
     setIsGenerating(true);
-    setProgressStage(
-      'Derivando chave criptográfica (PBKDF2-HMAC-SHA256) e cifrando com AES-256-GCM...',
-    );
+    setProgressStage('Protegendo e criptografando seus dados com alta segurança...');
 
     try {
       const result = await criarBackupLocal({
@@ -123,7 +121,7 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
         <View style={styles.headerRow}>
           <View style={styles.headerTextCol}>
             <Text style={styles.eyebrow}>DADOS E SEGURANÇA</Text>
-            <Text style={styles.title}>Criar Backup Local (.agbak)</Text>
+            <Text style={styles.title}>Criar Backup de Segurança</Text>
           </View>
           {onClose && (
             <TouchableOpacity
@@ -143,9 +141,9 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
             <Text style={[styles.warningTitle, { marginBottom: 0 }]}>Atenção: Sem a senha não há recuperação</Text>
           </View>
           <Text style={styles.warningBody}>
-            O arquivo .agbak é cifrado localmente com AES-256-GCM. A sua senha e a chave de
-            criptografia nunca são salvas no aparelho nem enviadas ao servidor. Caso esqueça a
-            senha, não será possível restaurar este arquivo.
+            O arquivo de backup é protegido por criptografia local. A sua senha nunca é salva no
+            aparelho nem enviada ao servidor. Caso esqueça a senha, não será possível restaurar
+            este arquivo.
           </Text>
         </View>
 
@@ -209,7 +207,6 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
                         {folder.label}
                       </Text>
                     </View>
-                    <Text style={styles.folderOptionSub}>{folder.path}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -286,7 +283,7 @@ export const CreateBackupScreen: React.FC<CreateBackupScreenProps> = ({ onClose 
           accessibilityLabel="Gerar arquivo de backup cifrado"
         >
           <Text style={styles.primaryBtnText}>
-            {isGenerating ? 'Cifrando e gravando backup...' : 'Gerar Backup Cifrado (.agbak)'}
+            {isGenerating ? 'Gerando backup protegido...' : 'Gerar Backup de Segurança'}
           </Text>
         </TouchableOpacity>
       </ScrollView>

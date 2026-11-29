@@ -77,21 +77,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onClose }) => {
         <SectionLabel label="DADOS E SEGURANÇA" />
         <Card style={styles.cardGroup}>
           <ListRow
-            title="Criar backup local (.agbak)"
-            subtitle="Exportar banco criptografado localmente"
+            title="Criar backup de segurança"
+            subtitle="Salvar cópia criptografada no aparelho"
             icon={<Icon name="Lock" size={18} color={colors.textSecondary} />}
             onPress={() => navigation.navigate('CreateBackupModal')}
             isFirst
           />
           <ListRow
-            title="Restaurar backup (.agbak)"
-            subtitle="Restaurar a partir de arquivo local"
+            title="Restaurar backup"
+            subtitle="Recuperar dados a partir de arquivo salvo"
             icon={<Icon name="Download" size={18} color={colors.textSecondary} />}
             onPress={() => navigation.navigate('RestoreBackupModal')}
           />
           <ListRow
-            title="Histórico de alterações"
-            subtitle="Auditoria e trilha de eventos"
+            title="Histórico de atividades"
+            subtitle="Registro de alterações recentes"
             icon={<Icon name="FileText" size={18} color={colors.textSecondary} />}
             onPress={() => navigation.navigate('AuditHistoryModal')}
           />
@@ -121,7 +121,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onClose }) => {
           />
           <ListRow
             title="AutoGest Mobile"
-            subtitle="Versão 1.0.0 (Build 42)"
+            subtitle="Versão 1.0.0"
             value="v1.0.0"
             icon={<Icon name="Shield" size={18} color={colors.textSecondary} />}
           />

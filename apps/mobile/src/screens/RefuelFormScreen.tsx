@@ -269,7 +269,7 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
         if (data.stationName) setStationName(data.stationName);
 
         Alert.alert(
-          'OCR Concluído',
+          'Leitura Concluída',
           'Dados do cupom preenchidos automaticamente. Revise os campos antes de salvar o abastecimento.',
         );
       }
@@ -285,8 +285,8 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
 
   const handleScanReceipt = () => {
     Alert.alert(
-      'Escanear Nota / Comprovante',
-      'Como deseja carregar a imagem do comprovante para o escaneamento OCR?',
+      'Escanear Nota ou Cupom Fiscal',
+      'Como deseja carregar a imagem do comprovante para leitura automática?',
       [
         {
           text: 'Tirar Foto (Câmera)',
@@ -578,7 +578,7 @@ export const RefuelFormScreen: React.FC<RefuelFormScreenProps> = ({
               ) : (
                 <>
                   <Icon name="Camera" size={16} color={colors.black} />
-                  <Text style={styles.ocrButtonText}>Escanear Nota / Comprovante (OCR)</Text>
+                  <Text style={styles.ocrButtonText}>Escanear Nota ou Cupom Fiscal</Text>
                 </>
               )}
             </TouchableOpacity>

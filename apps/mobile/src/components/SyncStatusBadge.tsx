@@ -102,7 +102,7 @@ export const SyncStatusBadge: React.FC<SyncStatusBadgeProps> = ({ variant = 'bad
               Sincronização em Nuvem
             </Text>
             <Text style={[typography.caption, { color: colors.textSecondary }]}>
-              Offline-first com envio automático e tolerância a falhas
+              Seus dados ficam seguros no aparelho e sincronizam quando houver internet
             </Text>
           </View>
         </View>

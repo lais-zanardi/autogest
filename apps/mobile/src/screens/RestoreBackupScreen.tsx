@@ -194,7 +194,7 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
         <View style={styles.headerRow}>
           <View style={styles.headerTextCol}>
             <Text style={styles.eyebrow}>DADOS E SEGURANÇA</Text>
-            <Text style={styles.title}>Restaurar Backup (.agbak)</Text>
+            <Text style={styles.title}>Restaurar Backup</Text>
           </View>
           {onClose && (
             <TouchableOpacity
@@ -220,9 +220,9 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
           </Text>
         </View>
 
-        {/* Seletor de arquivo .agbak (US38.1) */}
+        {/* Seletor de arquivo de restauração (US38.1) */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionLabel}>ARQUIVO DE BACKUP (.AGBAK)</Text>
+          <Text style={styles.sectionLabel}>ARQUIVO DE RESTAURAÇÃO</Text>
 
           <TouchableOpacity
             style={styles.filePickerBtn}
@@ -231,14 +231,16 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
               setShowFilePicker(prev => !prev);
             }}
             activeOpacity={0.8}
-            accessibilityLabel="Selecionar arquivo .agbak no dispositivo"
+            accessibilityLabel="Selecionar arquivo de backup no dispositivo"
           >
             <View style={styles.filePickerInfo}>
               <Text style={styles.filePickerTitle}>
-                {selectedFilePath ? selectedFilePath : 'Nenhum arquivo .agbak selecionado'}
+                {selectedFilePath
+                  ? selectedFilePath.split('/').pop() || selectedFilePath
+                  : 'Nenhum arquivo selecionado'}
               </Text>
               <Text style={styles.filePickerSub}>
-                Toque para escolher um backup salvo no dispositivo
+                Toque para escolher um backup salvo (formato .agbak)
               </Text>
             </View>
             <Text style={styles.filePickerAction}>Escolher</Text>
@@ -248,7 +250,7 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
             <View style={styles.savedFilesList}>
               {savedFiles.length === 0 ? (
                 <Text style={styles.emptyFilesText}>
-                  Nenhum arquivo .agbak gerado nesta sessão. Informe o caminho abaixo ou crie um
+                  Nenhum arquivo de backup gerado nesta sessão. Informe o local abaixo ou crie um
                   backup antes.
                 </Text>
               ) : (
@@ -277,7 +279,6 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
                           {file.nomeArquivo} ({file.tamanhoBytes} B)
                         </Text>
                       </View>
-                      <Text style={styles.savedFilePath}>{file.caminhoCompleto}</Text>
                     </TouchableOpacity>
                   );
                 })
@@ -285,7 +286,7 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
             </View>
           )}
 
-          <Text style={styles.inputLabel}>Caminho do arquivo (.agbak)</Text>
+          <Text style={styles.inputLabel}>Local do arquivo de backup</Text>
           <TextInput
             style={styles.input}
             value={selectedFilePath}
@@ -293,16 +294,16 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
               setSelectedFilePath(text);
               setInspectionResult(null);
             }}
-            placeholder="/storage/emulated/0/Download/AutoGest/autogest-20261105-1845.agbak"
+            placeholder="Pasta Downloads › AutoGest › autogest-backup.agbak"
             placeholderTextColor={colors.textMuted}
             editable={!isInspecting && !isApplying}
-            accessibilityLabel="Caminho do arquivo .agbak"
+            accessibilityLabel="Local do arquivo de backup"
           />
         </View>
 
         {/* Senha do backup (US38.1) */}
         <View style={styles.sectionCard}>
-          <Text style={styles.sectionLabel}>SENHA DO ARQUIVO</Text>
+          <Text style={styles.sectionLabel}>SENHA DO BACKUP</Text>
           <Text style={styles.inputLabel}>Senha usada na criação do backup</Text>
           <TextInput
             style={styles.input}
@@ -311,7 +312,7 @@ export const RestoreBackupScreen: React.FC<RestoreBackupScreenProps> = ({ onClos
               setPassword(text);
               setInspectionResult(null);
             }}
-            placeholder="Digite a senha do arquivo .agbak"
+            placeholder="Digite a senha do backup"
             placeholderTextColor={colors.textMuted}
             secureTextEntry
             editable={!isInspecting && !isApplying}

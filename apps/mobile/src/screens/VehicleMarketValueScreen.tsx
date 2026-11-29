@@ -298,7 +298,7 @@ export const VehicleMarketValueScreen: React.FC<VehicleMarketValueScreenProps> =
         <View style={styles.sectionCard}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
             <Icon name="Search" size={16} color={colors.lime} />
-            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Vincular Modelo FIPE em Cascata</Text>
+            <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Consultar veículo na Tabela FIPE</Text>
           </View>
           <Text style={styles.sectionSub}>
             Selecione a marca, o modelo e o ano correspondente na Tabela FIPE oficial.
