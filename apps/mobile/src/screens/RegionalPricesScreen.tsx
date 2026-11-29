@@ -12,6 +12,8 @@ import {
 import { FuelType } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { CitySelectInput } from '../components/CitySelectInput';
+import { AnpMunicipality } from '../services/municipalityService';
 import {
   RegionalPricesService,
   RegionalPricesViewData,
@@ -91,12 +93,11 @@ export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onCl
     await carregarDados(municipio, fuel, false);
   };
 
-  const handleApplyMunicipio = async () => {
-    const limpo = municipioInput.trim();
-    if (!limpo) return;
-    setMunicipio(limpo);
-    await PreferencesService.definirMunicipioPadrao(limpo).catch(() => {});
-    await carregarDados(limpo, combustivel, true);
+  const handleSelectCity = async (city: AnpMunicipality) => {
+    setMunicipioInput(city.nome);
+    setMunicipio(city.nome);
+    await PreferencesService.definirMunicipioPadrao(city.nome).catch(() => {});
+    await carregarDados(city.nome, combustivel, true);
   };
 
   const maxHistorico =
@@ -131,27 +132,13 @@ export const RegionalPricesScreen: React.FC<RegionalPricesScreenProps> = ({ onCl
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
-        {/* Seletor de Município */}
-        <View style={styles.searchRow}>
-          <View style={styles.searchInputWrap}>
-            <Icon name="MapPin" size={16} color={colors.textSecondary} />
-            <TextInput
-              style={styles.searchInput}
-              value={municipioInput}
-              onChangeText={setMunicipioInput}
-              placeholder="Município (ex.: São Paulo)"
-              placeholderTextColor={colors.textMuted}
-              returnKeyType="search"
-              onSubmitEditing={handleApplyMunicipio}
-            />
-          </View>
-          <TouchableOpacity
-            style={styles.applyButton}
-            onPress={handleApplyMunicipio}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.applyButtonText}>Buscar</Text>
-          </TouchableOpacity>
+        {/* Seletor de Município com Autocomplete */}
+        <View style={{ marginBottom: spacing.sm }}>
+          <CitySelectInput
+            label="MUNICÍPIO (ANP)"
+            value={municipioInput}
+            onSelect={handleSelectCity}
+          />
         </View>
 
         {/* Combustível principal */}

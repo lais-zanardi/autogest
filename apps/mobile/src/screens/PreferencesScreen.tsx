@@ -19,6 +19,8 @@ import {
 } from '../services/preferencesService';
 import { NotificacaoService } from '../services/notificationService';
 import { Icon } from '../components/Icon';
+import { CitySelectInput } from '../components/CitySelectInput';
+import { AnpMunicipality } from '../services/municipalityService';
 import { getFriendlyErrorMessage } from '../utils/errorMessages';
 
 interface PreferencesScreenProps {
@@ -38,6 +40,7 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
   const [diasPausa, setDiasPausa] = useState('7');
   const [dataPausaTexto, setDataPausaTexto] = useState('');
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+  const [municipioPadrao, setMunicipioPadrao] = useState<string>('São Paulo');
 
   useEffect(() => {
     carregarPreferencias();
@@ -49,10 +52,22 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
       const prefs = await PreferencesService.obterPreferencias();
       setUnidade(prefs.unidade_consumo_principal || 'km/l');
       setPausadasAte(prefs.notificacoes_pausadas_ate);
+      setMunicipioPadrao(prefs.municipio_padrao || 'São Paulo');
     } catch {
       Alert.alert('Erro', 'Não foi possível carregar as preferências.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleTrocarMunicipio = async (city: AnpMunicipality) => {
+    try {
+      setMunicipioPadrao(city.nome);
+      await PreferencesService.definirMunicipioPadrao(city.nome);
+      setMensagemSucesso(`Município padrão atualizado para ${city.nome} (${city.uf}).`);
+      setTimeout(() => setMensagemSucesso(null), 3000);
+    } catch (err: any) {
+      Alert.alert('Erro', getFriendlyErrorMessage(err, 'Não foi possível salvar o município padrão.'));
     }
   };
 
@@ -439,6 +454,22 @@ export const PreferencesScreen: React.FC<PreferencesScreenProps> = ({ onClose })
                 <Text style={styles.pauseActionText}>⏸ Confirmar Pausa de Notificações</Text>
               )}
             </TouchableOpacity>
+          </View>
+
+          {/* Seção 3: Município padrão para preços e postos */}
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[typography.h3, { color: colors.textPrimary, marginBottom: spacing.xs }]}>
+              Município padrão
+            </Text>
+            <Text style={[typography.caption, { color: colors.textSecondary, marginBottom: spacing.md }]}>
+              Usado para consultar preços médios da região e postos próximos quando o GPS não
+              estiver ativo.
+            </Text>
+            <CitySelectInput
+              value={municipioPadrao}
+              onSelect={handleTrocarMunicipio}
+              placeholder="Buscar município padrão"
+            />
           </View>
         </ScrollView>
       )}

@@ -14,6 +14,8 @@ import {
 import { FuelType, RankedFuelStation } from '@autogest/shared-types';
 import { colors, spacing, radius, typography } from '../theme';
 import { Icon } from '../components/Icon';
+import { CitySelectInput } from '../components/CitySelectInput';
+import { AnpMunicipality } from '../services/municipalityService';
 import { CheapestStationsService } from '../services/cheapestStationsService';
 import { montarUrlMapaRota } from '../services/cheapestStationsDomain';
 import { Coordinates, MENSAGEM_MOTIVO_PERMISSAO_LOCALIZACAO } from '../services/gpsService';
@@ -121,15 +123,14 @@ export const CheapestStationsScreen: React.FC<CheapestStationsScreenProps> = ({ 
     });
   };
 
-  const handleBuscarMunicipio = async () => {
-    const limpo = municipioInput.trim();
-    if (!limpo) return;
-    setMunicipioAplicado(limpo);
-    await PreferencesService.definirMunicipioPadrao(limpo).catch(() => {});
+  const handleSelectCity = async (city: AnpMunicipality) => {
+    setMunicipioInput(city.nome);
+    setMunicipioAplicado(city.nome);
+    await PreferencesService.definirMunicipioPadrao(city.nome).catch(() => {});
     await consultarPostos({
       targetCombustivel: combustivel,
       targetRaioKm: raioKm,
-      targetMunicipio: limpo,
+      targetMunicipio: city.nome,
       posicaoAtual: null,
       usarPosicaoAtual: true,
     });
@@ -179,24 +180,18 @@ export const CheapestStationsScreen: React.FC<CheapestStationsScreenProps> = ({ 
               {MENSAGEM_MOTIVO_PERMISSAO_LOCALIZACAO} Sem a permissão, informe seu município para
               ordenar os postos pelo menor preço.
             </Text>
-            <View style={styles.searchRow}>
-              <TextInput
-                style={styles.searchInput}
-                value={municipioInput}
-                onChangeText={setMunicipioInput}
-                placeholder="Digite o município"
-                placeholderTextColor={colors.textMuted}
-                returnKeyType="search"
-                onSubmitEditing={handleBuscarMunicipio}
-              />
-              <TouchableOpacity
-                style={styles.searchButton}
-                onPress={handleBuscarMunicipio}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.searchButtonText}>Buscar</Text>
-              </TouchableOpacity>
-            </View>
+            <CitySelectInput
+              value={municipioInput}
+              onSelect={handleSelectCity}
+              onUseCurrentLocation={() =>
+                consultarPostos({
+                  targetCombustivel: combustivel,
+                  targetRaioKm: raioKm,
+                  targetMunicipio: municipioAplicado,
+                  usarPosicaoAtual: false,
+                })
+              }
+            />
           </View>
         ) : (
           <View style={styles.radiusSection}>
